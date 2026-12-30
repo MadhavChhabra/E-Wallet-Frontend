@@ -103,7 +103,7 @@ class TransactionPage extends StatelessWidget {
 
   Widget? _sendButton(BuildContext context, Txn txn) {
     final iban = txn.personIban;
-    if (iban == null) return null;
+    if (iban == null || txn.personClosed) return null;
     final name = txn.person?.trim() ?? '';
     final label = txn.kind == TxnKind.sent
         ? 'Send again'
