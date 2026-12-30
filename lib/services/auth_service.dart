@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_ewallet/models/account.dart';
 import 'package:flutter_ewallet/models/txn.dart';
 import 'package:flutter_ewallet/services/http_service.dart';
 import 'package:flutter_ewallet/services/session.dart';
+import 'package:flutter_ewallet/utils/api_config.dart';
 import 'package:flutter_ewallet/utils/iban.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
@@ -9,20 +11,15 @@ import 'package:google_sign_in/google_sign_in.dart';
 class AuthService {
   AuthService._();
 
-  /// Off until the project has a working Google OAuth client. Turn on with
-  /// `--dart-define=GOOGLE_SIGN_IN=true` and pass the client ids the same way.
-  static const bool googleEnabled = bool.fromEnvironment('GOOGLE_SIGN_IN');
+  /// Google sign-in appears once a client id is configured.
+  static bool get googleEnabled => ApiConfig.googleClientId.isNotEmpty;
 
-  static const String _googleClientId =
-      String.fromEnvironment('GOOGLE_CLIENT_ID');
-  static const String _googleServerClientId =
-      String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
-
+  /// The server accepts only tokens issued for the web client id, so phones
+  /// name it as the server they are asking on behalf of.
   static final GoogleSignIn _google = GoogleSignIn(
     scopes: const ['email', 'profile'],
-    clientId: _googleClientId.isEmpty ? null : _googleClientId,
-    serverClientId:
-        _googleServerClientId.isEmpty ? null : _googleServerClientId,
+    clientId: kIsWeb ? ApiConfig.googleClientId : null,
+    serverClientId: kIsWeb ? null : ApiConfig.googleClientId,
   );
 
   static Future<void> signIn(String username, String password) async {
@@ -82,16 +79,25 @@ class AuthService {
     }
   }
 
-  /// Returns false if the user closed the Google sheet.
-  static Future<bool> signInWithGoogle() async {
-    final account = await _google.signIn();
-    if (account == null) return false;
-    final idToken = (await account.authentication).idToken;
-    if (idToken == null || idToken.isEmpty) {
-      throw ApiException('Google didn’t confirm your account. Try again.');
+  /// Accounts chosen with Google's own button, the only way on the web.
+  static Stream<GoogleSignInAccount?> get googleAccounts =>
+      _google.onCurrentUserChanged;
+
+  /// Opens Google's account picker on a phone. Null if the user closed it.
+  static Future<GoogleSignInAccount?> pickGoogleAccount() => _google.signIn();
+
+  static Future<void> signInWithGoogle(GoogleSignInAccount account) async {
+    try {
+      final idToken = (await account.authentication).idToken;
+      if (idToken == null || idToken.isEmpty) {
+        throw ApiException('Google didn’t confirm your account. Try again.');
+      }
+      await _open('/auth/oauth/google', {'idToken': idToken});
+    } catch (_) {
+      // Otherwise choosing the same account again would do nothing.
+      await _leaveGoogle();
+      rethrow;
     }
-    await _open('/auth/oauth/google', {'idToken': idToken});
-    return true;
   }
 
   static Future<void> _open(String path, Map<String, dynamic> body) async {
@@ -152,13 +158,16 @@ class AuthService {
     } catch (_) {
       // Offline: the device still forgets the session.
     }
-    if (googleEnabled) {
-      try {
-        await _google.signOut();
-      } catch (_) {
-        // Never signed in with Google.
-      }
-    }
+    await _leaveGoogle();
     await Session.instance.clear();
+  }
+
+  static Future<void> _leaveGoogle() async {
+    if (!googleEnabled) return;
+    try {
+      await _google.signOut();
+    } catch (_) {
+      // Never signed in with Google.
+    }
   }
 }

@@ -5,6 +5,7 @@ import 'package:flutter_ewallet/services/auth_service.dart';
 import 'package:flutter_ewallet/ui/pages/pin/pin_page.dart';
 import 'package:flutter_ewallet/ui/widgets/controls.dart';
 import 'package:flutter_ewallet/ui/widgets/feedback.dart';
+import 'package:flutter_ewallet/ui/widgets/google/google_sign_in_section.dart';
 import 'package:flutter_ewallet/ui/widgets/layout.dart';
 import 'package:flutter_ewallet/utils/theme.dart';
 
@@ -190,6 +191,7 @@ class _SignUpPageState extends State<SignUpPage> {
           onSubmitted: (_) => _create(),
           validator: _checkPassword,
         ),
+        const GoogleSignInSection(),
         const SizedBox(height: Space.xl),
         Wrap(
           alignment: WrapAlignment.center,
