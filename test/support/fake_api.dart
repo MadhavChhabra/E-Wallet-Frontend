@@ -14,7 +14,18 @@ const String friendIban = 'DE52000000000000000003';
 /// An in-memory stand-in for the server, with long names and large amounts to
 /// push layouts to their limits.
 class FakeApi {
-  FakeApi({this.empty = false});
+  FakeApi({
+    this.empty = false,
+    this.hasPassword = true,
+    this.friendClosed = false,
+  });
+
+  /// The friend has deleted their account.
+  final bool friendClosed;
+
+  /// Google and demo users have none.
+  final bool hasPassword;
+  static const String password = 'secret123';
 
   /// A brand-new user: an empty wallet and nothing else.
   final bool empty;
@@ -55,8 +66,8 @@ class FakeApi {
       party(walletIban, 'My Wallet', _me);
   static final Map<String, Object?> _bank =
       party(bankIban, 'State Bank Of India', _me);
-  static final Map<String, Object?> _other =
-      party(friendIban, 'My Wallet', _friend);
+  late final Map<String, Object?> _other = party(
+      friendIban, 'My Wallet', {..._friend, 'closed': friendClosed});
 
   static Map<String, Object?> txn(
     int id,
@@ -151,7 +162,15 @@ class FakeApi {
               },
         ]);
       case 'GET /users/me':
-        return _ok({'email': 'venkatanarasimharaju@example.com'});
+        return _ok({
+          'email': 'venkatanarasimharaju@example.com',
+          'hasPassword': hasPassword,
+        });
+      case 'DELETE /users/me':
+        final sent = jsonDecode(request.body) as Map;
+        return hasPassword && sent['password'] != password
+            ? http.Response('{"message":"Password is incorrect"}', 400)
+            : http.Response('', 204);
       case 'GET /bank-accounts/iban/$friendIban':
         return http.Response('{"message":"Access denied"}', 403);
       case 'POST /bank-accounts/transfer':
