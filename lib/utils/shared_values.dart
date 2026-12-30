@@ -29,4 +29,10 @@ class SharedValues {
     'RAZORPAY_KEY_ID',
     defaultValue: '',
   );
+
+  /// Client id of the Google OAuth client of type "Web application", on every
+  /// platform. Must match GOOGLE_CLIENT_ID on the backend. Google sign-in stays
+  /// hidden while this is empty.
+  static const String googleClientId =
+      String.fromEnvironment('GOOGLE_CLIENT_ID');
 }
