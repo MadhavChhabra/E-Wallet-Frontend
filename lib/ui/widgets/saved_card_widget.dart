@@ -1,358 +1,192 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_ewallet/utils/theme.dart';
 
-/// Colour scheme for a saved card. Known networks get a signature look; anything
-/// else rotates through a set of gradients so a wallet of cards never renders as
-/// a stack of identical rectangles.
-class CardPalette {
-  const CardPalette(this.gradient, this.glow);
+// A card face is a picture of a physical card, so its colours stay the same in
+// light and dark. All of them carry white text at 4.5:1 or better.
+const _visa = Color(0xff1E2A78);
+const _mastercard = Color(0xff23253A);
+const _rupay = Color(0xff0E5A52);
+const _amex = Color(0xff0F5C87);
+const _others = [Color(0xff4636DC), Color(0xff6B2A6E), Color(0xff17475C)];
+const _ink = Color(0xffFFFFFF);
+const _chip = Color(0xffE8D9A8);
+const _chipLine = Color(0xff9C8A52);
+const _discFaint = Color(0x0FFFFFFF);
+const _disc = Color(0x1AFFFFFF);
+const _edge = Color(0x29FFFFFF);
 
-  final List<Color> gradient;
-  final Color glow;
+/// Width the face is drawn at before being scaled to the space it is given.
+const double _designWidth = 340;
+const double _aspectRatio = 1.586;
 
-  static CardPalette forCard(String? brand, int index) {
-    switch ((brand ?? '').toLowerCase().replaceAll(' ', '')) {
-      case 'visa':
-        return const CardPalette(
-            [Color(0xff1A1F71), Color(0xff2D53D6)], Color(0xff1A1F71));
-      case 'master':
-      case 'mastercard':
-        return const CardPalette(
-            [Color(0xff232526), Color(0xff414345)], Color(0xff000000));
-      case 'amex':
-      case 'americanexpress':
-        return const CardPalette(
-            [Color(0xff0F7B6C), Color(0xff16A085)], Color(0xff0F7B6C));
-      case 'discover':
-      case 'verve':
-        return const CardPalette(
-            [Color(0xffE86A17), Color(0xffF29D38)], Color(0xffE86A17));
-      default:
-        return _rotation[index % _rotation.length];
-    }
+/// The front of a saved card, drawn in code. Also used as the live preview
+/// while a new card is typed in.
+class SavedCardView extends StatelessWidget {
+  const SavedCardView({
+    super.key,
+    required this.brand,
+    required this.holder,
+    required this.last4,
+    required this.expiry,
+    this.index = 0,
+    this.preview = false,
+  });
+
+  /// Width divided by height, for layouts that stack cards.
+  static const double aspectRatio = _aspectRatio;
+
+  final String brand;
+  final String holder;
+  final String last4;
+  final String expiry;
+
+  /// Picks the colour of a card whose network has none of its own.
+  final int index;
+
+  /// The card is still being typed, so its details aren't read out.
+  final bool preview;
+
+  Color get _face => switch (brand) {
+        'Visa' => _visa,
+        'Mastercard' => _mastercard,
+        'RuPay' => _rupay,
+        'Amex' => _amex,
+        _ => _others[index % _others.length],
+      };
+
+  String get _name => brand.isEmpty || brand == 'Bank' ? 'Card' : brand;
+
+  String get _spoken {
+    if (preview) return 'Preview of your card';
+    final name = _name == 'Card' ? 'Card' : '$_name card';
+    return '$name ending $last4, expires $expiry';
   }
-
-  static const List<CardPalette> _rotation = [
-    CardPalette([Color(0xff5142E6), Color(0xff7C6BFF)], Color(0xff5142E6)),
-    CardPalette([Color(0xffEC407A), Color(0xff8E24AA)], Color(0xff8E24AA)),
-    CardPalette([Color(0xff0F2027), Color(0xff2C5364)], Color(0xff0F2027)),
-    CardPalette([Color(0xff11998E), Color(0xff38EF7D)], Color(0xff11998E)),
-    CardPalette([Color(0xffF7971E), Color(0xffE8A020)], Color(0xffF7971E)),
-  ];
-}
-
-/// A small gold EMV-style chip drawn with gradients (no asset needed).
-class _CardChip extends StatelessWidget {
-  const _CardChip();
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 44,
-      height: 32,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(6),
-        gradient: const LinearGradient(
-          colors: [Color(0xffD4AF37), Color(0xffF9E29C)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
-      child: Center(
-        child: Container(
-          width: 26,
-          height: 18,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(3),
-            border: Border.all(color: const Color(0x55000000), width: 1),
+    return Semantics(
+      label: _spoken,
+      child: ExcludeSemantics(
+        child: AspectRatio(
+          aspectRatio: _aspectRatio,
+          child: FittedBox(
+            child: SizedBox(
+              width: _designWidth,
+              height: _designWidth / _aspectRatio,
+              child: MediaQuery.withNoTextScaling(child: _buildFace(context)),
+            ),
           ),
         ),
       ),
     );
   }
-}
 
-/// Front face of a saved (masked) card. Avoids flutter_credit_card's full-PAN
-/// requirement — full PAN/CVV are never stored server-side.
-class SavedCardWidget extends StatelessWidget {
-  const SavedCardWidget({
-    super.key,
-    required this.cardHolderName,
-    required this.maskedNumber,
-    required this.expiryDate,
-    this.brand,
-    this.palette,
-    this.height = 210,
-    this.width = 340,
-  });
+  Widget _buildFace(BuildContext context) {
+    final t = context.type;
+    final radius = BorderRadius.circular(Corner.card);
+    final small = t.label.copyWith(color: _ink, fontSize: 14);
 
-  final String cardHolderName;
-  final String maskedNumber;
-  final String expiryDate;
-  final String? brand;
-  final CardPalette? palette;
-  final double height;
-  final double width;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = palette ?? CardPalette.forCard(brand, 0);
-    return Container(
-      width: width,
-      height: height,
-      padding: const EdgeInsets.all(22),
+    return DecoratedBox(
+      position: DecorationPosition.foreground,
+      // Keeps two cards of one colour apart when they are stacked.
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        gradient: LinearGradient(
-          colors: p.gradient,
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: p.glow.withOpacity(0.35),
-            blurRadius: 18,
-            offset: const Offset(0, 10),
-          ),
-        ],
+        borderRadius: radius,
+        border: Border.all(color: _edge),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: ClipRRect(
+        borderRadius: radius,
+        child: ColoredBox(
+          color: _face,
+          child: Stack(
             children: [
-              Text(
-                (brand == null || brand!.isEmpty ? 'CARD' : brand!)
-                    .toUpperCase(),
-                style: whiteTextStyle.copyWith(
-                  fontSize: 13,
-                  fontWeight: semiBold,
-                  letterSpacing: 1.2,
-                ),
+              const Positioned(
+                top: -60,
+                right: -50,
+                child: _Disc(210, _discFaint),
               ),
-              Icon(Icons.contactless_outlined,
-                  color: whiteColor.withOpacity(0.9)),
-            ],
-          ),
-          const SizedBox(height: 16),
-          const _CardChip(),
-          const Spacer(),
-          Text(
-            maskedNumber,
-            style: whiteTextStyle.copyWith(
-              fontSize: 18,
-              fontWeight: medium,
-              letterSpacing: 1.4,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
+              const Positioned(
+                bottom: -90,
+                right: -80,
+                child: _Disc(220, _disc),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                    Space.xxl, Space.xl, Space.xxl, Space.xl),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Text(_name, style: t.heading.copyWith(color: _ink)),
+                    // Starts the chip below the strip a stacked card shows.
+                    const SizedBox(height: Space.xxl),
+                    const _Chip(),
+                    const Spacer(),
                     Text(
-                      'CARD HOLDER',
-                      style: whiteTextStyle.copyWith(
-                        fontSize: 10,
-                        color: whiteColor.withOpacity(0.75),
+                      '•••• •••• •••• $last4',
+                      maxLines: 1,
+                      style: t.figure.copyWith(
+                        color: _ink,
+                        fontSize: 19,
+                        letterSpacing: 2,
                       ),
                     ),
-                    Text(
-                      cardHolderName.toUpperCase(),
-                      style: whiteTextStyle.copyWith(
-                          fontSize: 13, fontWeight: medium),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    const SizedBox(height: Space.lg),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            holder,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: small,
+                          ),
+                        ),
+                        const SizedBox(width: Space.md),
+                        Text('Expires $expiry', style: small),
+                      ],
                     ),
                   ],
                 ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    'EXPIRES',
-                    style: whiteTextStyle.copyWith(
-                      fontSize: 10,
-                      color: whiteColor.withOpacity(0.75),
-                    ),
-                  ),
-                  Text(
-                    expiryDate,
-                    style: whiteTextStyle.copyWith(
-                        fontSize: 13, fontWeight: medium),
-                  ),
-                ],
               ),
             ],
           ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Back face of a saved card — magnetic stripe + signature panel, shown after the
-/// flip so the selected card reads like a physical card turning over.
-class SavedCardBack extends StatelessWidget {
-  const SavedCardBack({
-    super.key,
-    required this.cardHolderName,
-    required this.maskedNumber,
-    required this.expiryDate,
-    this.brand,
-    this.palette,
-    this.height = 210,
-    this.width = 340,
-  });
-
-  final String cardHolderName;
-  final String maskedNumber;
-  final String expiryDate;
-  final String? brand;
-  final CardPalette? palette;
-  final double height;
-  final double width;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = palette ?? CardPalette.forCard(brand, 0);
-    return Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        gradient: LinearGradient(
-          colors: p.gradient,
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: p.glow.withOpacity(0.35),
-            blurRadius: 18,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(height: 20),
-          // Magnetic stripe.
-          Container(height: 42, color: const Color(0xff101010)),
-          const SizedBox(height: 16),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 22),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Signature panel with masked number.
-                Container(
-                  height: 34,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  alignment: Alignment.centerRight,
-                  decoration: BoxDecoration(
-                    color: whiteColor.withOpacity(0.85),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    'CVV  ***',
-                    style: blackTextStyle.copyWith(
-                        fontSize: 12, fontWeight: semiBold, letterSpacing: 1),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  maskedNumber,
-                  style: whiteTextStyle.copyWith(
-                      fontSize: 15, letterSpacing: 1.2),
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        cardHolderName.toUpperCase(),
-                        style: whiteTextStyle.copyWith(fontSize: 12),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    Text(
-                      expiryDate,
-                      style: whiteTextStyle.copyWith(fontSize: 12),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const Spacer(),
-          Padding(
-            padding: const EdgeInsets.only(right: 22, bottom: 14),
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: Text(
-                'Tap to flip back',
-                style: whiteTextStyle.copyWith(
-                    fontSize: 10, color: whiteColor.withOpacity(0.7)),
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }
 }
 
-/// Flips between [front] and [back] around the vertical axis when [showBack]
-/// toggles. Self-contained (no controller) so it composes cleanly inside the
-/// animated card stack.
-class FlipCard extends StatelessWidget {
-  const FlipCard({
-    super.key,
-    required this.showBack,
-    required this.front,
-    required this.back,
-    this.duration = const Duration(milliseconds: 420),
-  });
+/// One of the two overlapping discs borrowed from the logo.
+class _Disc extends StatelessWidget {
+  const _Disc(this.size, this.color);
 
-  final bool showBack;
-  final Widget front;
-  final Widget back;
-  final Duration duration;
+  final double size;
+  final Color color;
 
   @override
-  Widget build(BuildContext context) {
-    return TweenAnimationBuilder<double>(
-      tween: Tween<double>(end: showBack ? 1.0 : 0.0),
-      duration: duration,
-      curve: Curves.easeInOut,
-      builder: (context, t, _) {
-        final angle = t * math.pi;
-        final isBack = t > 0.5;
-        return Transform(
-          alignment: Alignment.center,
-          transform: Matrix4.identity()
-            ..setEntry(3, 2, 0.001)
-            ..rotateY(angle),
-          child: isBack
-              ? Transform(
-                  alignment: Alignment.center,
-                  transform: Matrix4.identity()..rotateY(math.pi),
-                  child: back,
-                )
-              : front,
-        );
-      },
-    );
-  }
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      );
+}
+
+class _Chip extends StatelessWidget {
+  const _Chip();
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 40,
+        height: 29,
+        decoration: BoxDecoration(
+          color: _chip,
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: const Column(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: [
+            Divider(height: 1, color: _chipLine),
+            Divider(height: 1, color: _chipLine),
+          ],
+        ),
+      );
 }
