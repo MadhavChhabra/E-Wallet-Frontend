@@ -15,7 +15,8 @@ class _WebCheckout implements RazorpayCheckout {
   }) {
     final rzpConstructor = js.context['Razorpay'];
     if (rzpConstructor == null) {
-      onError('Razorpay Checkout is not available');
+      onError(const RazorpayFailure(
+          'The payment window couldn’t load. Check your connection and try again.'));
       return;
     }
 
@@ -26,6 +27,8 @@ class _WebCheckout implements RazorpayCheckout {
       'currency': options.currency,
       'name': options.name,
       'description': options.description,
+      'theme': {'color': razorpayThemeColor},
+      if (options.method != null) 'prefill': {'method': options.method},
       'handler': js.allowInterop((resp) {
         final r = resp as js.JsObject;
         onSuccess(RazorpayResult(
@@ -35,7 +38,8 @@ class _WebCheckout implements RazorpayCheckout {
         ));
       }),
       'modal': {
-        'ondismiss': js.allowInterop(() => onError('Payment cancelled')),
+        'ondismiss': js.allowInterop(() => onError(
+            const RazorpayFailure('Payment cancelled', cancelled: true))),
       },
     });
 
