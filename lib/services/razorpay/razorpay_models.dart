@@ -20,15 +20,30 @@ class RazorpayOptions {
   final String name;
   final String description;
 
+  /// Payment option to open on, such as `card`; null shows them all.
+  final String? method;
+
   RazorpayOptions({
     required this.keyId,
     required this.orderId,
     required this.amountInPaise,
     required this.currency,
     this.name = 'E-Wallet',
-    this.description = 'Wallet Top-up',
+    this.description = 'Add money to wallet',
+    this.method,
   });
 }
 
 typedef RazorpaySuccess = void Function(RazorpayResult result);
-typedef RazorpayError = void Function(String message);
+typedef RazorpayError = void Function(RazorpayFailure failure);
+
+/// Why Checkout closed without a payment.
+class RazorpayFailure {
+  const RazorpayFailure(this.message, {this.cancelled = false});
+
+  final String message;
+  final bool cancelled;
+}
+
+/// Checkout's accent colour, matching the app's buttons.
+const String razorpayThemeColor = '#5142E6';
