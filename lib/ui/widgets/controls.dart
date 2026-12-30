@@ -280,6 +280,7 @@ class AppRow extends StatelessWidget {
     this.onTap,
     this.selected = false,
     this.danger = false,
+    this.titleLines = 1,
     this.padding = const EdgeInsets.symmetric(
       horizontal: Space.lg,
       vertical: Space.md,
@@ -287,6 +288,7 @@ class AppRow extends StatelessWidget {
   });
 
   final String title;
+  final int titleLines;
   final String? subtitle;
   final Widget? leading;
 
@@ -330,7 +332,7 @@ class AppRow extends StatelessWidget {
                       children: [
                         Text(
                           title,
-                          maxLines: 1,
+                          maxLines: titleLines,
                           overflow: TextOverflow.ellipsis,
                           style: danger
                               ? t.label.copyWith(color: c.danger)

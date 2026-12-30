@@ -126,6 +126,7 @@ class _DemoRow extends StatelessWidget {
         color: context.colors.brandSoft,
         child: AppRow(
           title: loading ? 'Opening your demo' : 'Just looking? Try the demo',
+          titleLines: 2,
           subtitle: 'No sign-up, with practice money to spend',
           trailing: loading
               ? const SizedBox.square(
