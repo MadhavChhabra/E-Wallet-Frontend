@@ -29,6 +29,8 @@ class _MobileCheckout implements RazorpayCheckout {
       'currency': options.currency,
       'name': options.name,
       'description': options.description,
+      'theme': {'color': razorpayThemeColor},
+      if (options.method != null) 'prefill': {'method': options.method},
       'timeout': 300,
     });
   }
@@ -42,7 +44,13 @@ class _MobileCheckout implements RazorpayCheckout {
   }
 
   void _handleError(PaymentFailureResponse r) {
-    _onError?.call('Payment failed or cancelled');
+    final cancelled = r.code == Razorpay.PAYMENT_CANCELLED;
+    _onError?.call(RazorpayFailure(
+      cancelled
+          ? 'Payment cancelled'
+          : 'The payment didn’t go through. No money was added.',
+      cancelled: cancelled,
+    ));
   }
 
   void _handleExternal(ExternalWalletResponse r) {}
