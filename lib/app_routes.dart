@@ -28,5 +28,6 @@ abstract final class AppRoutes {
 
   static const String profile = '/profile';
   static const String changePassword = '/change-password';
+  static const String deleteAccount = '/delete-account';
   static const String help = '/help';
 }
