@@ -1,78 +1,63 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
-  -->
+  <!-- Replaced by the --base-href argument of `flutter build web`. -->
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
-  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="E-Wallet — digital wallet demo (Spring Boot + Flutter, Razorpay top-up)">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="E-Wallet, a digital wallet demo built with Flutter and Spring Boot.">
+  <meta name="theme-color" content="#F4F5FC" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0B0C1E" media="(prefers-color-scheme: dark)">
 
-  <!-- Google Sign-In (web): the client id is read from this meta tag by the
-       google_sign_in_web plugin. Must be the Web-application OAuth client id
-       (same value as GOOGLE_CLIENT_ID on the backend). -->
-  <meta name="google-signin-client_id" content="551536244051-0vfk355lgs5oub30a5b7q4jcregvp394.apps.googleusercontent.com">
-
-  <!-- iOS meta tags & icons -->
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="E-Wallet">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="icon" type="image/png" href="favicon.png">
 
-  <!-- Favicon -->
-  <link rel="icon" type="image/png" href="favicon.png"/>
-
-  <title>E-Wallet Demo</title>
+  <title>E-Wallet</title>
   <link rel="manifest" href="manifest.json">
 
   <style>
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: #eef1f6;
+    :root { color-scheme: light dark; --bg: #F4F5FC; --brand: #5142E6; --pink: #FF2566; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #0B0C1E; --brand: #6455F0; --pink: #FF4D83; }
+    }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); }
+
+    /* The same three discs the app draws, so its first frame takes over
+       without a jump. */
+    #loading { position: fixed; inset: 0; display: grid; place-items: center; }
+    #loading i {
+      grid-area: 1 / 1; width: 40px; height: 40px; border-radius: 50%;
+      animation: orbit 1.5s linear infinite;
+    }
+    #loading i:nth-child(1) { background: var(--pink); }
+    #loading i:nth-child(2) { background: #53C1F9; animation-delay: -.5s; }
+    #loading i:nth-child(3) { background: var(--brand); animation-delay: -1s; }
+    @keyframes orbit {
+      0%, 100% { transform: translateX(-17px); z-index: 1; }
+      25% { transform: translateX(0); z-index: 2; }
+      50% { transform: translateX(17px); z-index: 1; }
+      75% { transform: translateX(0); z-index: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #loading i { animation: none; }
+      #loading i:nth-child(1) { transform: translateX(-17px); }
+      #loading i:nth-child(3) { transform: translateX(17px); }
     }
   </style>
 
-  <!-- Razorpay Checkout (used by the web top-up flow) -->
-  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-
-  <script>
-    // The value below is injected by flutter build, do not touch.
-    var serviceWorkerVersion = null;
-  </script>
-  <!-- This script adds the flutter initialization JS code -->
-  <script src="flutter.js" defer></script>
+  <!-- Razorpay Checkout, used to add money. -->
+  <script src="https://checkout.razorpay.com/v1/checkout.js" async></script>
 </head>
 <body>
+  <div id="loading" role="status" aria-label="Loading E-Wallet"><i></i><i></i><i></i></div>
   <script>
-    window.addEventListener('load', function(ev) {
-      // Download main.dart.js
-      _flutter.loader.loadEntrypoint({
-        serviceWorker: {
-          serviceWorkerVersion: serviceWorkerVersion,
-        },
-        onEntrypointLoaded: function(engineInitializer) {
-          engineInitializer.initializeEngine().then(function(appRunner) {
-            appRunner.runApp();
-          });
-        }
-      });
+    window.addEventListener('flutter-first-frame', function () {
+      document.getElementById('loading').remove();
     });
   </script>
+  <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
