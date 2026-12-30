@@ -1,11 +1,11 @@
 {
-    "name": "flutter_e_wallet",
-    "short_name": "flutter_e_wallet",
+    "name": "E-Wallet",
+    "short_name": "E-Wallet",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#0B0C1E",
+    "theme_color": "#0B0C1E",
+    "description": "Add money, pay friends, and move it to your bank.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
