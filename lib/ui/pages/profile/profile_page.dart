@@ -1,14 +1,22 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
-import 'package:flutter_ewallet/ui/pages/forgotPassword/change_password_internal.dart';
-import 'package:flutter_ewallet/ui/widgets/custom_button.dart';
-import 'package:flutter_ewallet/ui/widgets/custom_profile_menu_item.dart';
-import 'package:flutter_ewallet/utils/app_events.dart';
-import 'package:flutter_ewallet/utils/shared_user.dart';
+import 'package:flutter_ewallet/app_routes.dart';
+import 'package:flutter_ewallet/models/app_user.dart';
+import 'package:flutter_ewallet/services/auth_service.dart';
+import 'package:flutter_ewallet/services/http_service.dart';
+import 'package:flutter_ewallet/services/pin_service.dart';
+import 'package:flutter_ewallet/services/wallet_store.dart';
+import 'package:flutter_ewallet/ui/pages/pin/pin_page.dart';
+import 'package:flutter_ewallet/ui/pages/profile/crop_photo_page.dart';
+import 'package:flutter_ewallet/ui/widgets/avatars.dart';
+import 'package:flutter_ewallet/ui/widgets/controls.dart';
+import 'package:flutter_ewallet/ui/widgets/feedback.dart';
+import 'package:flutter_ewallet/ui/widgets/layout.dart';
 import 'package:flutter_ewallet/utils/theme.dart';
+import 'package:image_picker/image_picker.dart';
 
-import '../../../services/http_service.dart';
-import '../../../services/image_service.dart';
-
+/// Who is signed in, their photo, security settings, help and sign-out.
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
 
@@ -17,215 +25,201 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
-  Image _image = Image.asset("assets/placeholder_image.jpg");
+  bool? _hasPin;
+  bool _pickingPhoto = false;
+  bool _uploading = false;
+  bool _signingOut = false;
 
   @override
   void initState() {
     super.initState();
-    _fetchProfileImage();
-    AppEvents.instance.profileImageChanged.addListener(_fetchProfileImage);
+    _readPin();
   }
 
-  @override
-  void dispose() {
-    AppEvents.instance.profileImageChanged.removeListener(_fetchProfileImage);
-    super.dispose();
+  Future<void> _readPin() async {
+    final hasPin = await PinService.instance.hasPin();
+    if (mounted) setState(() => _hasPin = hasPin);
   }
 
-  void _logout() async {
+  Future<void> _changePin() async {
+    await setUpPin(context);
+    if (mounted) await _readPin();
+  }
+
+  Future<void> _changePhoto() async {
+    if (_pickingPhoto) return;
+    _pickingPhoto = true;
     try {
-      // Best-effort server-side revocation, then clear local credentials.
-      await HttpService.logout();
-      await SharedUser.logout();
-      SharedUser().setProfileImage(Image.asset("assets/placeholder_image.jpg"));
+      final file = await ImagePicker()
+          .pickImage(source: ImageSource.gallery, maxWidth: 1600);
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
       if (!mounted) return;
-      Navigator.of(context)
-          .pushNamedAndRemoveUntil('/sign-in', (route) => false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Logged out successfully')),
+      final cropped = await Navigator.push<Uint8List>(
+        context,
+        MaterialPageRoute(builder: (_) => CropPhotoPage(bytes: bytes)),
       );
+      if (cropped == null || !mounted) return;
+      setState(() => _uploading = true);
+      await WalletStore.instance.setPhoto(cropped);
+      if (mounted) showMessage(context, 'Photo updated');
     } catch (e) {
-      // Even if the network call fails, ensure the user is logged out locally.
-      await SharedUser.logout();
       if (!mounted) return;
-      Navigator.of(context)
-          .pushNamedAndRemoveUntil('/sign-in', (route) => false);
+      showMessage(
+        context,
+        e is ApiException
+            ? e.message
+            : 'Couldn’t use that photo. Please try another.',
+        error: true,
+      );
+    } finally {
+      _pickingPhoto = false;
+      if (mounted) setState(() => _uploading = false);
     }
   }
 
-  void _fetchProfileImage() async {
-    try {
-      final url = await ImageService.currentProfileImageUrl();
-      if (url != null && mounted) {
-        setState(() {
-          _image = Image.network(url);
-          SharedUser().setProfileImage(_image);
-        });
-      }
-    } catch (_) {
-      // Keep the existing/placeholder image.
-    }
+  Future<void> _signOut(AppUser? user) async {
+    if (_signingOut) return;
+    final ok = await confirmAction(
+      context,
+      title: 'Sign out?',
+      message: (user?.isDemo ?? false)
+          ? 'This demo account and its activity can’t be opened again.'
+          : 'You’ll need your password to sign back in, and you’ll choose a '
+              'new PIN.',
+      confirmLabel: 'Sign out',
+      danger: true,
+    );
+    if (!ok || !mounted) return;
+    setState(() => _signingOut = true);
+    final navigator = Navigator.of(context);
+    await AuthService.signOut();
+    await navigator.pushNamedAndRemoveUntil(AppRoutes.welcome, (_) => false);
   }
+
+  Widget _photo(AppUser? user) {
+    final c = context.colors;
+    return Center(
+      child: Tooltip(
+        message: 'Change photo',
+        child: Semantics(
+          button: true,
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: _changePhoto,
+            child: SizedBox.square(
+              dimension: 96,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  ProfileAvatar(user, size: 88),
+                  if (_uploading)
+                    const Positioned.fill(
+                      child: CircularProgressIndicator(
+                        strokeWidth: 3,
+                        semanticsLabel: 'Uploading photo',
+                      ),
+                    ),
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    child: IconTile(
+                      Icons.photo_camera_rounded,
+                      size: 32,
+                      background: c.brand,
+                      foreground: c.onBrand,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _identity(String text, TextStyle style) => Text(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.center,
+        style: style,
+      );
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'Profile',
-        ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
-        children: [
-          const SizedBox(
-            height: 20,
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 30,
-              vertical: 22,
-            ),
-            decoration: BoxDecoration(
-              color: whiteColor,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Column(
+    return ListenableBuilder(
+      listenable: WalletStore.instance,
+      builder: (context, _) {
+        final user = WalletStore.instance.user;
+        final email = user?.email ?? '';
+        final hasPin = _hasPin;
+        final c = context.colors;
+        final t = context.type;
+        final muted = t.body.copyWith(color: c.inkMuted);
+        return FormPage(
+          title: 'Profile',
+          children: [
+            _photo(user),
+            const SizedBox(height: Space.md),
+            if (user != null) ...[
+              _identity(user.displayName, t.title),
+              _identity('@${user.username}', muted),
+              if (email.isNotEmpty) _identity(email, muted),
+            ],
+            const SizedBox(height: Space.xl),
+            const SectionHeader('Security'),
+            AppCard.rows(
               children: [
-                Container(
-                  height: 120,
-                  width: 120,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    image: DecorationImage(
-                      image: _image.image,
-                      fit: BoxFit.cover,
-                    ),
+                AppRow(
+                  leading: const IconTile(Icons.pin_rounded),
+                  title: 'Payment PIN',
+                  subtitle: hasPin == null
+                      ? null
+                      : (hasPin ? 'Change your six-digit PIN' : 'Set up'),
+                  onTap: _changePin,
+                ),
+                // Nobody knows a demo account's password, so it can't change.
+                if (!(user?.isDemo ?? false))
+                  AppRow(
+                    leading: const IconTile(Icons.password_rounded),
+                    title: 'Password',
+                    onTap: () =>
+                        Navigator.pushNamed(context, AppRoutes.changePassword),
                   ),
-                  child: Align(
-                    alignment: Alignment.topRight,
-                    child: Container(
-                      width: 28,
-                      height: 28,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: whiteColor,
-                      ),
-                      child: Center(
-                        child: Icon(
-                          Icons.check_circle,
-                          color: greenColor,
-                          size: 14,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(
-                  height: 16,
-                ),
-                Text(
-                  [
-                    SharedUser().getFirstname(),
-                    SharedUser().getLastname(),
-                  ].whereType<String>().where((s) => s.isNotEmpty).join(' ').trim().isEmpty
-                      ? 'Wallet user'
-                      : [
-                          SharedUser().getFirstname(),
-                          SharedUser().getLastname(),
-                        ].whereType<String>().join(' '),
-                  style: blackTextStyle.copyWith(
-                    fontSize: 18,
-                    fontWeight: medium,
-                  ),
-                ),
-                const SizedBox(
-                  height: 40,
-                ),
-                ProfileMenuItem(
-                  iconUrl: 'assets/ic_edit_profile.png',
-                  title: 'Edit Profile',
-                  onTap: () async {
-                    final routerPin = Navigator.pushNamed(context, '/pin');
-                    if (await routerPin == true) {
-                      // ignore: use_build_context_synchronously
-                      Navigator.pushNamed(context, '/profile-edit')
-                          .then((value) => setState(() {}));
-                    }
-                  },
-                ),
-                ProfileMenuItem(
-                  iconUrl: 'assets/ic_pin.png',
-                  title: 'My Pin',
-                  onTap: () async {
-                    final routerPin = Navigator.pushNamed(context, '/pin');
-                    if (await routerPin == true) {
-                      // ignore: use_build_context_synchronously
-                      Navigator.pushNamed(context, '/edit-pin');
-                    }
-                  },
-                ),
-                ProfileMenuItem(
-                  iconUrl: 'assets/ic_wallet.png',
-                  title: 'Link a bank account',
-                  onTap: () {
-                    Navigator.pushNamed(context, '/addAccount')
-                        .then((value) => setState(() {}));
-                  },
-                ),
-                ProfileMenuItem(
-                  iconUrl: 'assets/qr_scan.png',
-                  title: 'Receive money',
-                  onTap: () {
-                    Navigator.of(context)
-                        .pushNamed('/showAccountQR')
-                        .then((value) => setState(() {}));
-                  },
-                  // ignore: use_build_context_synchronously
-                ),
-                ProfileMenuItem(
-                  iconUrl: 'assets/edit_pic.png',
-                  title: 'Edit Profile Image',
-                  onTap: () async {
-                    await Navigator.pushNamed(context, '/profile-image-edit');
-                    if (mounted) setState(() {});
-                  },
-                ),
-                ProfileMenuItem(
-                  iconUrl: 'assets/pw_change.png',
-                  title: 'Edit Password',
-                  onTap: () async {
-                    final routerPin = Navigator.pushNamed(context, '/pin');
-                    if (await routerPin == true) {
-                      final String? email = await SharedUser().getEmail();
-                      if (!context.mounted) return;
-                      Navigator.of(context)
-                          .push(MaterialPageRoute(
-                              builder: (context) => ChangePasswordInternal(
-                                  email: email.toString())))
-                          .then((value) => setState(() {}));
-                    }
-                  },
-                ),
-                ProfileMenuItem(
-                  iconUrl: 'assets/ic_logout.png',
-                  title: 'Log Out',
-                  onTap: () {
-                    _logout();
-                  },
+              ],
+            ),
+            const SizedBox(height: Space.xl),
+            const SectionHeader('Support'),
+            AppCard.rows(
+              children: [
+                AppRow(
+                  leading: const IconTile(Icons.help_outline_rounded),
+                  title: 'Help',
+                  onTap: () => Navigator.pushNamed(context, AppRoutes.help),
                 ),
               ],
             ),
-          ),
-          const SizedBox(
-            height: 40,
-          ),
-          CustomTextButton(
-            title: 'Report a Problem',
-            onPressed: () {},
-          ),
-        ],
-      ),
+            const SizedBox(height: Space.xl),
+            AppCard.rows(
+              children: [
+                AppRow(
+                  leading: IconTile(
+                    Icons.logout_rounded,
+                    background: c.dangerSoft,
+                    foreground: c.danger,
+                  ),
+                  title: 'Sign out',
+                  subtitle: _signingOut ? 'Signing out' : null,
+                  danger: true,
+                  onTap: () => _signOut(user),
+                ),
+              ],
+            ),
+          ],
+        );
+      },
     );
   }
 }
