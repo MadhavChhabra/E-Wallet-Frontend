@@ -77,12 +77,15 @@ class WalletStore extends ChangeNotifier {
     return null;
   }
 
-  /// People the user has exchanged money with, most recent first.
+  /// People the user has exchanged money with and can still pay, most recent
+  /// first.
   List<Payee> get recentPeople {
     final seen = <String>{};
     return [
       for (final txn in _txns)
-        if (txn.personIban != null && seen.add(txn.personIban!))
+        if (txn.personIban != null &&
+            !txn.personClosed &&
+            seen.add(txn.personIban!))
           Payee(name: txn.person ?? 'E-Wallet user', iban: txn.personIban!),
     ];
   }
@@ -406,6 +409,7 @@ class WalletStore extends ChangeNotifier {
       return current.copyWith(
         email: data['email']?.toString(),
         photoUrl: path.isEmpty ? null : '${ApiConfig.apiHost}$path',
+        hasPassword: data['hasPassword'] as bool?,
       );
     } on ApiException {
       return null;

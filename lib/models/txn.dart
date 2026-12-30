@@ -27,6 +27,7 @@ class Txn {
     this.toIban,
     this.person,
     this.personIban,
+    this.personClosed = false,
     this.usesWallet = true,
     this.note,
     this.reference,
@@ -49,6 +50,9 @@ class Txn {
   /// The other person, for money sent or received.
   final String? person;
   final String? personIban;
+
+  /// Whether they have deleted their account, so can't be paid again.
+  final bool personClosed;
 
   /// Whether the wallet, rather than only a bank account, was involved.
   final bool usesWallet;
@@ -145,6 +149,7 @@ class Txn {
       toIban: to.iban,
       person: other?.label,
       personIban: other?.iban,
+      personClosed: other?.closed ?? false,
       usesWallet:
           (from.mine && from.isWallet) || (to.mine && to.isWallet),
       note: _isSystemNote(lower) ? null : description,
@@ -178,12 +183,19 @@ class Txn {
 }
 
 class _Party {
-  const _Party(this.iban, this.label, {this.mine = false, this.isWallet = false});
+  const _Party(
+    this.iban,
+    this.label, {
+    this.mine = false,
+    this.isWallet = false,
+    this.closed = false,
+  });
 
   final String? iban;
   final String label;
   final bool mine;
   final bool isWallet;
+  final bool closed;
 
   static _Party of(dynamic raw, int userId, String? walletIban) {
     if (raw is! Map) return const _Party(null, 'E-Wallet user');
@@ -200,7 +212,11 @@ class _Party {
         isWallet: isWallet,
       );
     }
-    return _Party(iban, _personName(owner));
+    return _Party(
+      iban,
+      _personName(owner),
+      closed: owner is Map && owner['closed'] == true,
+    );
   }
 
   static String _personName(dynamic owner) {

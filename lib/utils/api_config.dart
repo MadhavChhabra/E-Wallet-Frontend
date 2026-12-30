@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 class ApiConfig {
   static String? _runtimeApiHost;
   static String? _runtimeRazorpayKeyId;
+  static String? _runtimeGoogleClientId;
 
   static String get apiHost {
     final runtime = _runtimeApiHost;
@@ -28,6 +29,11 @@ class ApiConfig {
     return SharedValues.razorpayKeyId;
   }
 
+  static String get googleClientId {
+    final runtime = _runtimeGoogleClientId ?? '';
+    return runtime.isNotEmpty ? runtime : SharedValues.googleClientId;
+  }
+
   static bool get isMisconfigured =>
       apiHost.contains('example.com') || apiHost.startsWith('http://10.0.2.2');
 
@@ -42,6 +48,8 @@ class ApiConfig {
 
       final decoded = jsonDecode(response.body);
       if (decoded is! Map) return;
+
+      _runtimeGoogleClientId = decoded['googleClientId']?.toString().trim();
 
       final raw = decoded['apiBaseUrl']?.toString().trim();
       if (raw == null || raw.isEmpty) return;

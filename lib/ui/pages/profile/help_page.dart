@@ -60,6 +60,12 @@ class HelpPage extends StatelessWidget {
               'five wrong tries you wait 30 seconds. If you forget it, sign '
               'out and back in to choose a new one.',
         ),
+        (
+          'How do I delete my account?',
+          'Open your profile and tap Delete account. Your details, photo and '
+              'saved cards are erased. Payments you made stay in the other '
+              'person’s history, without your name.',
+        ),
       ],
     ),
   ];

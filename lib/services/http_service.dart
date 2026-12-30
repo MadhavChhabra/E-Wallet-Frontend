@@ -67,8 +67,15 @@ class HttpService {
       _authed((headers) =>
           client.put(_uri(path), headers: headers, body: jsonEncode(body)));
 
-  static Future<Map<String, dynamic>> delete(String path) =>
-      _authed((headers) => client.delete(_uri(path), headers: headers));
+  static Future<Map<String, dynamic>> delete(
+    String path, {
+    Map<String, dynamic>? body,
+  }) =>
+      _authed((headers) => client.delete(
+            _uri(path),
+            headers: headers,
+            body: body == null ? null : jsonEncode(body),
+          ));
 
   static Future<Map<String, dynamic>> upload(
     String path, {

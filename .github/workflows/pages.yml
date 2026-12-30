@@ -50,12 +50,15 @@ jobs:
         env:
           API_BASE_URL: ${{ vars.API_BASE_URL || 'https://springpay.duckdns.org' }}
           RAZORPAY_KEY_ID: ${{ vars.RAZORPAY_KEY_ID }}
+          # Google sign-in appears once this is set.
+          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
         run: |
           node -e "
           const fs = require('fs');
           const cfg = {
             apiBaseUrl: process.env.API_BASE_URL,
-            razorpayKeyId: process.env.RAZORPAY_KEY_ID || ''
+            razorpayKeyId: process.env.RAZORPAY_KEY_ID || '',
+            googleClientId: process.env.GOOGLE_CLIENT_ID || ''
           };
           fs.writeFileSync('web/api-config.json', JSON.stringify(cfg));
           "

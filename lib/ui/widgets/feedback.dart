@@ -187,6 +187,8 @@ class EmptyState extends StatelessWidget {
     required this.message,
     this.actionLabel,
     this.onAction,
+    this.secondaryLabel,
+    this.onSecondary,
   });
 
   final IconData icon;
@@ -194,6 +196,8 @@ class EmptyState extends StatelessWidget {
   final String message;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final String? secondaryLabel;
+  final VoidCallback? onSecondary;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -222,6 +226,13 @@ class EmptyState extends StatelessWidget {
                 label: actionLabel ?? 'Continue',
                 onPressed: onAction,
                 expand: false,
+              ),
+            ],
+            if (onSecondary != null) ...[
+              const SizedBox(height: Space.sm),
+              TextButton(
+                onPressed: onSecondary,
+                child: Text(secondaryLabel ?? 'Cancel'),
               ),
             ],
           ],

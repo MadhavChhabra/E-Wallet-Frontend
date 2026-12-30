@@ -23,11 +23,17 @@ class ScanPage extends StatefulWidget {
 
 class _ScanPageState extends State<ScanPage> {
   // The MobileScanner widget disposes its controller, so this page must not.
-  final MobileScannerController _controller = MobileScannerController();
+  final MobileScannerController _controller =
+      MobileScannerController(formats: const [BarcodeFormat.qrCode]);
   Timer? _wrongCodeTimer;
   bool _wrongCode = false;
-  bool _failed = false;
   bool _handled = false;
+
+  /// Why the camera isn't running, once starting it has failed.
+  MobileScannerException? _problem;
+
+  bool get _failed => _problem != null;
+  bool get _started => _controller.startArguments.value != null;
 
   @override
   void initState() {
@@ -44,8 +50,23 @@ class _ScanPageState extends State<ScanPage> {
 
   /// The camera can start after a failure, once access has been allowed.
   void _onCameraStarted() {
-    if (_failed && _controller.startArguments.value != null && mounted) {
-      setState(() => _failed = false);
+    if (mounted) setState(() => _problem = _started ? null : _problem);
+  }
+
+  /// Asks for the camera again. The browser or phone shows its own prompt,
+  /// unless access was blocked for good.
+  Future<void> _retry() async {
+    if (_controller.isStarting) return;
+    try {
+      // A start that failed halfway can leave its stream open, and starting on
+      // top of that only shows black.
+      await _controller.stop();
+      if (!mounted) return;
+      await _controller.start();
+    } on MobileScannerException catch (problem) {
+      if (!mounted) return;
+      setState(() => _problem = problem);
+      showMessage(context, 'The camera still isn’t available.', error: true);
     }
   }
 
@@ -147,11 +168,10 @@ class _ScanPageState extends State<ScanPage> {
     // The app bar and panel change too, which can't happen mid-build.
     if (!_failed) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _controller.startArguments.value == null) {
-          setState(() => _failed = true);
-        }
+        if (mounted && !_started) setState(() => _problem = error);
       });
     }
+    final (title, message) = cameraProblem(_problem ?? error, web: kIsWeb);
     return ColoredBox(
       color: context.colors.bg,
       child: SafeArea(
@@ -160,11 +180,12 @@ class _ScanPageState extends State<ScanPage> {
             child: ContentWidth(
               child: EmptyState(
                 icon: Icons.no_photography_rounded,
-                title: 'Camera unavailable',
-                message: 'Allow camera access in your settings, or enter the '
-                    'account number instead.',
-                actionLabel: 'Enter account number',
-                onAction: _enterNumber,
+                title: title,
+                message: message,
+                actionLabel: 'Try again',
+                onAction: _retry,
+                secondaryLabel: 'Enter account number',
+                onSecondary: _enterNumber,
               ),
             ),
           ),
@@ -209,7 +230,7 @@ class _ScanPageState extends State<ScanPage> {
           duration: Motion.of(context, Motion.base),
           switchInCurve: Motion.curve,
           child: Center(
-            key: ValueKey(_wrongCode),
+            key: ValueKey((_wrongCode, _started)),
             child: Container(
               padding: const EdgeInsets.symmetric(
                   horizontal: Space.md, vertical: Space.sm),
@@ -220,7 +241,9 @@ class _ScanPageState extends State<ScanPage> {
               child: Text(
                 _wrongCode
                     ? 'That isn’t an E-Wallet code'
-                    : 'Point the camera at an E-Wallet code',
+                    : _started
+                        ? 'Point the camera at an E-Wallet code'
+                        : 'Allow the camera if you’re asked',
                 textAlign: TextAlign.center,
                 style: context.type.body.copyWith(
                   color: _wrongCode ? Colors.black : Colors.white,
@@ -269,6 +292,39 @@ class _ScanPageState extends State<ScanPage> {
     painter.dispose();
     return fits ? full : 'Enter account number';
   }
+}
+
+/// What went wrong with the camera, and what to do about it.
+@visibleForTesting
+(String title, String message) cameraProblem(
+  MobileScannerException problem, {
+  required bool web,
+}) {
+  final details = problem.errorDetails?.message ?? '';
+  if (details.contains('NotReadableError')) {
+    return (
+      'The camera is busy',
+      'Another app may be using it. Close that app, then try again.',
+    );
+  }
+  return switch (problem.errorCode) {
+    MobileScannerErrorCode.permissionDenied => (
+        'Camera access is off',
+        web
+            ? 'Allow the camera for this site, using the icon beside the web '
+                'address, then try again.'
+            : 'Allow the camera for E-Wallet in your phone’s settings, then '
+                'try again.',
+      ),
+    MobileScannerErrorCode.unsupported => (
+        'No camera found',
+        'Connect a camera and try again, or enter the account number instead.',
+      ),
+    _ => (
+        'The camera didn’t start',
+        'Try again, or enter the account number instead.',
+      ),
+  };
 }
 
 /// Dims everything outside [window] and marks its four corners.
