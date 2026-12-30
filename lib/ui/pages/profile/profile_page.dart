@@ -180,8 +180,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       : (hasPin ? 'Change your six-digit PIN' : 'Set up'),
                   onTap: _changePin,
                 ),
-                // Nobody knows a demo account's password, so it can't change.
-                if (!(user?.isDemo ?? false))
+                if (user?.hasPassword ?? true)
                   AppRow(
                     leading: const IconTile(Icons.password_rounded),
                     title: 'Password',
@@ -214,6 +213,17 @@ class _ProfilePageState extends State<ProfilePage> {
                   subtitle: _signingOut ? 'Signing out' : null,
                   danger: true,
                   onTap: () => _signOut(user),
+                ),
+                AppRow(
+                  leading: IconTile(
+                    Icons.person_remove_rounded,
+                    background: c.dangerSoft,
+                    foreground: c.danger,
+                  ),
+                  title: 'Delete account',
+                  danger: true,
+                  onTap: () =>
+                      Navigator.pushNamed(context, AppRoutes.deleteAccount),
                 ),
               ],
             ),

@@ -15,6 +15,7 @@ import 'package:flutter_ewallet/ui/pages/cards/add_card_page.dart';
 import 'package:flutter_ewallet/ui/pages/pay/add_money_page.dart';
 import 'package:flutter_ewallet/ui/pages/pay/send_page.dart';
 import 'package:flutter_ewallet/ui/pages/pay/to_bank_page.dart';
+import 'package:flutter_ewallet/ui/pages/profile/delete_account_page.dart';
 import 'package:flutter_ewallet/ui/pages/profile/help_page.dart';
 import 'package:flutter_ewallet/ui/pages/profile/profile_page.dart';
 import 'package:flutter_ewallet/ui/pages/qr/receive_page.dart';
@@ -106,6 +107,7 @@ class _EWalletAppState extends State<EWalletApp> {
         args is int ? TransactionPage(id: args) : const SplashPage(),
       AppRoutes.profile => const ProfilePage(),
       AppRoutes.changePassword => const ChangePasswordPage(),
+      AppRoutes.deleteAccount => const DeleteAccountPage(),
       AppRoutes.help => const HelpPage(),
       _ => const SplashPage(),
     };

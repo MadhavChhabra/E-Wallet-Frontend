@@ -162,6 +162,15 @@ class AuthService {
     await Session.instance.clear();
   }
 
+  /// Closes the account for good and forgets it on this device. [password] is
+  /// null for people who never had one.
+  static Future<void> deleteAccount(String? password) async {
+    await HttpService.delete('/users/me',
+        body: {if (password != null) 'password': password});
+    await _leaveGoogle();
+    await Session.instance.clear();
+  }
+
   static Future<void> _leaveGoogle() async {
     if (!googleEnabled) return;
     try {

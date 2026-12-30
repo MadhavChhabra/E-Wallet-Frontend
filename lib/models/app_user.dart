@@ -7,7 +7,8 @@ class AppUser {
     this.lastName,
     this.email,
     this.photoUrl,
-  });
+    bool? hasPassword,
+  }) : _hasPassword = hasPassword;
 
   final int id;
   final String username;
@@ -18,8 +19,12 @@ class AppUser {
   /// Absolute URL of the profile photo, if one is set.
   final String? photoUrl;
 
-  /// One-tap demo accounts are created with a random password nobody knows.
+  final bool? _hasPassword;
+
   bool get isDemo => username.startsWith('demo_');
+
+  /// False for people who came in through Google or the demo.
+  bool get hasPassword => _hasPassword ?? !isDemo;
 
   String get displayName {
     final full = [firstName, lastName]
@@ -35,13 +40,15 @@ class AppUser {
     return first.isEmpty ? username : first;
   }
 
-  AppUser copyWith({String? email, String? photoUrl}) => AppUser(
+  AppUser copyWith({String? email, String? photoUrl, bool? hasPassword}) =>
+      AppUser(
         id: id,
         username: username,
         firstName: firstName,
         lastName: lastName,
         email: email ?? this.email,
         photoUrl: photoUrl ?? this.photoUrl,
+        hasPassword: hasPassword ?? _hasPassword,
       );
 
   static AppUser? fromJson(Map<String, dynamic> json) {
