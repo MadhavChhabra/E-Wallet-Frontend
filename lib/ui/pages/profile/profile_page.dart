@@ -69,7 +69,7 @@ class _ProfilePageState extends State<ProfilePage> {
         context,
         e is ApiException
             ? e.message
-            : 'Couldn’t use that photo. Please try another.',
+            : 'Couldn\'t use that photo. Please try another.',
         error: true,
       );
     } finally {
@@ -84,9 +84,12 @@ class _ProfilePageState extends State<ProfilePage> {
       context,
       title: 'Sign out?',
       message: (user?.isDemo ?? false)
-          ? 'This demo account and its activity can’t be opened again.'
-          : 'You’ll need your password to sign back in, and you’ll choose a '
-              'new PIN.',
+          ? 'This demo account and its activity can\'t be opened again.'
+          : (user?.hasPassword ?? true)
+              ? 'You\'ll need your password to sign back in, and you\'ll choose '
+                  'a new PIN.'
+              : 'Sign back in with Google whenever you like. You\'ll choose a '
+                  'new PIN.',
       confirmLabel: 'Sign out',
       danger: true,
     );

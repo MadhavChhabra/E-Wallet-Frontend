@@ -43,7 +43,7 @@ void main() {
     await _visitEverything(tester, const Size(360, 640));
   });
 
-  testWidgets('a new user’s empty screens fit', (tester) async {
+  testWidgets('a new user\'s empty screens fit', (tester) async {
     await _open(tester, const Size(320, 568), scale: 1.35, empty: true);
     await _visitEverything(tester, const Size(320, 568));
   });
@@ -183,7 +183,7 @@ Future<void> _visitEverything(WidgetTester tester, Size size) async {
     await _visit(tester, AppRoutes.transaction, '₹', args: txn.id);
   }
   if (store.cards.isNotEmpty) {
-    await _visit(tester, AppRoutes.addMoney, 'Visa card ending 1110',
+    await _visit(tester, AppRoutes.addMoney, 'Visa card ending 1007',
         args: store.cards.first);
   }
 
@@ -237,8 +237,7 @@ Future<void> _visitEverything(WidgetTester tester, Size size) async {
   }
 }
 
-Future<void> _checkKeypad(
-    WidgetTester tester, Size size, String route) async {
+Future<void> _checkKeypad(WidgetTester tester, Size size, String route) async {
   _navigator.pushNamed(route);
   await _settle(tester);
   await _typeOnKeypad(tester, size);
@@ -251,8 +250,8 @@ Future<void> _typeOnKeypad(WidgetTester tester, Size size) async {
   expect(find.byType(Scrollable), findsNothing,
       reason: 'amount pages must never scroll');
   for (final key in ['9', '9', '9', '9', '9', '9', '9', '.', '9', '9']) {
-    await tester.tap(find.descendant(
-        of: find.byType(Keypad), matching: find.text(key)));
+    await tester.tap(
+        find.descendant(of: find.byType(Keypad), matching: find.text(key)));
   }
   await _settle(tester);
 }

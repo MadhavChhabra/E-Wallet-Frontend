@@ -11,7 +11,7 @@ class HelpPage extends StatelessWidget {
       'Your money',
       [
         (
-          'What’s the difference between the wallet and a bank account?',
+          'What\'s the difference between the wallet and a bank account?',
           'The wallet is money kept in the app, ready to spend, send and '
               'receive. A bank account stays separate: move money in or out '
               'of it when you choose, or pay straight from it.',
@@ -39,15 +39,14 @@ class HelpPage extends StatelessWidget {
         ),
         (
           'How do I test a payment?',
-          'Nothing here uses real money. On Razorpay’s page choose UPI and '
-              'enter success@razorpay, or failure@razorpay to see a payment '
-              'fail.',
+          'Nothing here uses real money. Save a test card and pay with it: '
+              'any CVV works, and so does any 4-digit OTP. If a bank page '
+              'opens instead, choose Success or Failure.',
         ),
         (
           'Why save a card?',
-          'A saved card opens Razorpay on card payment, so adding money takes '
-              'fewer taps. Only the last four digits are kept, so Razorpay '
-              'asks for the rest.',
+          'So adding money takes only the CVV. We keep the last four digits, '
+              'never the full number or the CVV.',
         ),
       ],
     ),
@@ -58,13 +57,14 @@ class HelpPage extends StatelessWidget {
           'What is the PIN for?',
           'It approves payments and shows bank balances on this device. After '
               'five wrong tries you wait 30 seconds. If you forget it, sign '
-              'out and back in to choose a new one.',
+              'out and back in to choose a new one. A demo can\'t be opened '
+              'again after signing out, so start a new one instead.',
         ),
         (
           'How do I delete my account?',
           'Open your profile and tap Delete account. Your details, photo and '
               'saved cards are erased. Payments you made stay in the other '
-              'person’s history, without your name.',
+              'person\'s history, without your name.',
         ),
       ],
     ),

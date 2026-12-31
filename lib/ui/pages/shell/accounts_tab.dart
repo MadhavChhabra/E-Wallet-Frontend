@@ -134,7 +134,9 @@ class _AccountsTabState extends State<AccountsTab> {
         actionLabel: 'Link a bank',
         onAction: banks.isEmpty ? null : _linkBank,
       ),
-      _explain(context, 'Kept separate from your wallet. Move money in or out '
+      _explain(
+          context,
+          'Kept separate from your wallet. Move money in or out '
           'whenever you like.'),
       if (banks.isEmpty)
         AppCard.rows(
@@ -181,7 +183,16 @@ class _AccountsTabState extends State<AccountsTab> {
         child: Text(text, style: context.type.caption),
       );
 
-  Widget _bankRow(Account bank) {
+  Widget _bankRow(Account bank) => LayoutBuilder(
+        builder: (context, box) {
+          // On a narrow phone, or with large text, the full label would leave
+          // no room for the bank's name.
+          final needed = MediaQuery.textScalerOf(context).scale(310);
+          return _bankTile(context, bank, short: box.maxWidth < needed);
+        },
+      );
+
+  Widget _bankTile(BuildContext context, Account bank, {required bool short}) {
     final shown = _revealed.containsKey(bank.id);
     return AppRow(
       leading: AccountTile(bank),
@@ -203,7 +214,10 @@ class _AccountsTabState extends State<AccountsTab> {
             : TextButton(
                 key: const ValueKey('check'),
                 onPressed: () => _checkBalance(bank),
-                child: const Text('Check balance'),
+                child: Text(
+                  short ? 'Balance' : 'Check balance',
+                  semanticsLabel: 'Check balance',
+                ),
               ),
       ),
       onTap: () => _showAccount(bank),

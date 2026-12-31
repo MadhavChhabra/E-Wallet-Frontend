@@ -24,8 +24,8 @@ class _LinkBankPageState extends State<LinkBankPage> {
     final ok = await confirmAction(
       context,
       title: 'Link ${bank.name}?',
-      message: 'This is a demo, so we’ll open a practice account in the '
-          'bank’s name, starting at ₹0. No real bank is contacted.',
+      message: 'This is a demo, so we\'ll open a practice account in the '
+          'bank\'s name, starting at ₹0. No real bank is contacted.',
       confirmLabel: 'Link account',
     );
     if (!ok || !mounted) return;
@@ -59,13 +59,16 @@ class _LinkBankPageState extends State<LinkBankPage> {
     return FormPage(
       title: 'Link a bank account',
       children: [
-        TextField(
-          onChanged: (value) => setState(() => _query = value),
-          textInputAction: TextInputAction.search,
-          style: context.type.label,
-          decoration: const InputDecoration(
-            hintText: 'Search banks',
-            prefixIcon: Icon(Icons.search_rounded),
+        Semantics(
+          label: 'Search',
+          child: TextField(
+            onChanged: (value) => setState(() => _query = value),
+            textInputAction: TextInputAction.search,
+            style: context.type.label,
+            decoration: const InputDecoration(
+              hintText: 'Search banks',
+              prefixIcon: Icon(Icons.search_rounded),
+            ),
           ),
         ),
         const SizedBox(height: Space.lg),

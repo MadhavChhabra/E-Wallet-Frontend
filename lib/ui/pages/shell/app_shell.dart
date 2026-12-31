@@ -115,7 +115,8 @@ class _NavBar extends StatelessWidget {
     return Material(
       color: c.surface,
       child: DecoratedBox(
-        decoration: BoxDecoration(border: Border(top: BorderSide(color: c.line))),
+        decoration:
+            BoxDecoration(border: Border(top: BorderSide(color: c.line))),
         child: SafeArea(
           top: false,
           child: ContentWidth(
@@ -226,12 +227,14 @@ class _ScanButton extends StatelessWidget {
             color: c.brand,
             shape: const CircleBorder(),
             clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: () => Navigator.pushNamed(context, AppRoutes.scan),
-              child: SizedBox.square(
-                dimension: _size,
-                child: Icon(Icons.qr_code_scanner_rounded,
-                    color: c.onBrand, semanticLabel: 'Scan to pay'),
+            child: Semantics(
+              button: true,
+              child: InkWell(
+                onTap: () => Navigator.pushNamed(context, AppRoutes.scan),
+                child: SizedBox.square(
+                  dimension: _size,
+                  child: Icon(Icons.qr_code_scanner_rounded, color: c.onBrand),
+                ),
               ),
             ),
           ),

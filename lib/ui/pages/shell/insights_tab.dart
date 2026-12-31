@@ -26,6 +26,7 @@ class _InsightsTabState extends State<InsightsTab> {
   /// Column shown in detail; the current month until one is tapped.
   int _selected = _months - 1;
   bool _complete = true;
+  LoadStatus _seen = WalletStore.instance.status;
 
   DateTime get _since {
     final now = DateTime.now();
@@ -35,7 +36,22 @@ class _InsightsTabState extends State<InsightsTab> {
   @override
   void initState() {
     super.initState();
+    WalletStore.instance.addListener(_onStore);
     _loadHistory();
+  }
+
+  @override
+  void dispose() {
+    WalletStore.instance.removeListener(_onStore);
+    super.dispose();
+  }
+
+  /// Older months can only be asked for once the first page is in.
+  void _onStore() {
+    final status = WalletStore.instance.status;
+    final arrived = status == LoadStatus.ready && _seen != status;
+    _seen = status;
+    if (arrived) _loadHistory();
   }
 
   Future<void> _loadHistory() async {
@@ -108,7 +124,7 @@ class _InsightsTabState extends State<InsightsTab> {
           child: EmptyState(
             icon: Icons.insights_rounded,
             title: 'Nothing to show yet',
-            message: 'Once you add or send money, you’ll see what came in and '
+            message: 'Once you add or send money, you\'ll see what came in and '
                 'went out each month.',
             actionLabel: 'Add money',
             onAction: () => Navigator.pushNamed(context, AppRoutes.addMoney),
@@ -123,8 +139,8 @@ class _InsightsTabState extends State<InsightsTab> {
       const SizedBox(height: Space.sm),
       Text(
         _complete
-            ? 'Moves between your own accounts aren’t counted.'
-            : 'Some older payments couldn’t be loaded, so earlier months may '
+            ? 'Moves between your own accounts aren\'t counted.'
+            : 'Some older payments couldn\'t be loaded, so earlier months may '
                 'be too low. Pull down to try again.',
         style: context.type.caption,
       ),
@@ -364,9 +380,7 @@ class _MonthChart extends StatelessWidget {
           // Bars stand on the zero line, which sits 5 px above the bottom.
           padding: const EdgeInsets.fromLTRB(2, 5, 2, 5),
           decoration: BoxDecoration(
-            color: chosen
-                ? c.brand.withOpacity(0.10)
-                : c.brand.withOpacity(0),
+            color: chosen ? c.brand.withOpacity(0.10) : c.brand.withOpacity(0),
             borderRadius: BorderRadius.circular(10),
           ),
           child: Row(

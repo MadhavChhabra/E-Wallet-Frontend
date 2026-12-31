@@ -175,21 +175,24 @@ class _ActivityTabState extends State<ActivityTab> {
 
   Widget _searchField() => Padding(
         padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
-        child: TextField(
-          controller: _search,
-          style: context.type.label,
-          textInputAction: TextInputAction.search,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            hintText: 'Search by name, note or amount',
-            prefixIcon: const Icon(Icons.search_rounded),
-            suffixIcon: _search.text.isEmpty
-                ? null
-                : IconButton(
-                    tooltip: 'Clear search',
-                    icon: const Icon(Icons.close_rounded),
-                    onPressed: () => setState(_search.clear),
-                  ),
+        child: Semantics(
+          label: 'Search',
+          child: TextField(
+            controller: _search,
+            style: context.type.label,
+            textInputAction: TextInputAction.search,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              hintText: 'Search by name, note or amount',
+              prefixIcon: const Icon(Icons.search_rounded),
+              suffixIcon: _search.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Clear search',
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: () => setState(_search.clear),
+                    ),
+            ),
           ),
         ),
       );

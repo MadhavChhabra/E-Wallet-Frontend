@@ -111,9 +111,8 @@ class _HomeTabState extends State<HomeTab> {
 
   Widget _greeting(BuildContext context) {
     final user = WalletStore.instance.user;
-    final greeting = user == null || user.isDemo
-        ? 'Hi there'
-        : 'Hi, ${user.greetingName}';
+    final greeting =
+        user == null || user.isDemo ? 'Hi there' : 'Hi, ${user.greetingName}';
     return Row(
       children: [
         Expanded(
@@ -192,9 +191,8 @@ class _HomeTabState extends State<HomeTab> {
       ],
       SectionHeader(
         'Recent activity',
-        onAction: latest.isEmpty
-            ? null
-            : () => widget.onOpenTab(ShellTab.activity),
+        onAction:
+            latest.isEmpty ? null : () => widget.onOpenTab(ShellTab.activity),
       ),
       const SizedBox(height: Space.xs),
       if (latest.isEmpty)
@@ -351,8 +349,8 @@ class _WalletCard extends StatelessWidget {
                         : MoneyText(
                             wallet.balance,
                             hidden: hidden,
-                            style: t.balance.copyWith(
-                                color: c.onBrand, fontSize: 36),
+                            style: t.balance
+                                .copyWith(color: c.onBrand, fontSize: 36),
                           ),
                   ),
                   const SizedBox(height: Space.md),
@@ -381,7 +379,6 @@ class _CopyNumber extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
         button: true,
         label: 'Copy account number ending ${wallet.last4}',
-        excludeSemantics: true,
         child: InkWell(
           borderRadius: BorderRadius.circular(8),
           onTap: () async {
@@ -392,20 +389,22 @@ class _CopyNumber extends StatelessWidget {
           },
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 44),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: Text(
-                    'Account ${wallet.maskedNumber}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: style,
+            child: ExcludeSemantics(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      'Account ${wallet.maskedNumber}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: style,
+                    ),
                   ),
-                ),
-                const SizedBox(width: Space.sm),
-                Icon(Icons.copy_rounded, size: 16, color: style.color),
-              ],
+                  const SizedBox(width: Space.sm),
+                  Icon(Icons.copy_rounded, size: 16, color: style.color),
+                ],
+              ),
             ),
           ),
         ),
@@ -462,28 +461,29 @@ class _Person extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
         button: true,
         label: 'Send to ${payee.name}',
-        excludeSemantics: true,
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(Corner.control),
           child: Container(
             width: 76,
             padding: const EdgeInsets.symmetric(vertical: Space.xs),
-            child: Column(
-              children: [
-                PersonAvatar(payee.name, size: 52),
-                const SizedBox(height: 6),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Space.xs),
-                  child: Text(
-                    payee.name.split(' ').first,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.type.caption
-                        .copyWith(color: context.colors.ink),
+            child: ExcludeSemantics(
+              child: Column(
+                children: [
+                  PersonAvatar(payee.name, size: 52),
+                  const SizedBox(height: 6),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: Space.xs),
+                    child: Text(
+                      payee.name.split(' ').first,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.type.caption
+                          .copyWith(color: context.colors.ink),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
