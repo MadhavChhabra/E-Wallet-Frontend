@@ -20,15 +20,15 @@ Future<void> _settle(WidgetTester tester) async {
 
 Future<void> _type(WidgetTester tester, String keys) async {
   for (final key in keys.split('')) {
-    await tester.tap(find.descendant(
-        of: find.byType(Keypad), matching: find.text(key)));
+    await tester.tap(
+        find.descendant(of: find.byType(Keypad), matching: find.text(key)));
     await tester.pump();
   }
   await _settle(tester);
 }
 
 void main() {
-  testWidgets('sending asks for a new PIN, and a retry can’t pay twice',
+  testWidgets('sending asks for a new PIN, and a retry can\'t pay twice',
       (tester) async {
     tester.view
       ..physicalSize = const Size(390, 844)
@@ -52,8 +52,8 @@ void main() {
     expect(find.text('Enter it again'), findsOneWidget);
     await _type(tester, '135790');
 
-    expect(find.text('That didn’t go through'), findsOneWidget);
-    expect(find.textContaining('won’t be charged twice'), findsOneWidget);
+    expect(find.text('Not confirmed yet'), findsOneWidget);
+    expect(find.textContaining('won\'t pay twice'), findsOneWidget);
     await tester.tap(find.text('Try again'));
     await _settle(tester);
 
@@ -95,7 +95,7 @@ void main() {
     expect(find.text('Move ₹120'), findsOneWidget);
   });
 
-  testWidgets('can’t send more than the wallet holds', (tester) async {
+  testWidgets('can\'t send more than the wallet holds', (tester) async {
     tester.view
       ..physicalSize = const Size(390, 844)
       ..devicePixelRatio = 1;
@@ -131,7 +131,7 @@ void main() {
     expect(await pins.lockedFor(), greaterThan(Duration.zero));
   });
 
-  test('signing out forgets the PIN and the last user’s data', () async {
+  test('signing out forgets the PIN and the last user\'s data', () async {
     await FakeApi().signIn();
     await WalletStore.instance.refresh();
     await PinService.instance.setPin('135790');

@@ -18,7 +18,11 @@ class FakeApi {
     this.empty = false,
     this.hasPassword = true,
     this.friendClosed = false,
+    this.pages = 1,
   });
+
+  /// How many pages of activity there are. All of them are recent.
+  final int pages;
 
   /// The friend has deleted their account.
   final bool friendClosed;
@@ -34,6 +38,31 @@ class FakeApi {
 
   /// Fails this many transfers with a lost connection before one succeeds.
   int transfersToDrop = 0;
+
+  /// The same, for confirming Razorpay payments.
+  int confirmationsToDrop = 0;
+
+  late final List<Map<String, Object?>> cards = [
+    if (!empty)
+      for (final (i, (brand, last4)) in const [
+        ('Visa', '1007'),
+        ('Mastercard', '1006'),
+        // What the server calls a RuPay card.
+        ('Discover', '1005'),
+        // Not one of Razorpay's Indian test cards, so it can't pay.
+        ('Visa', '1111'),
+      ].indexed)
+        card(i + 1, brand, last4),
+  ];
+
+  static Map<String, Object?> card(int id, String brand, String last4) => {
+        'id': id,
+        'cardHolderName': 'Venkatanarasimharaju Krishnamoorthy',
+        'maskedNumber': '**** **** **** $last4',
+        'last4': last4,
+        'brand': brand,
+        'expiryDate': '12/90',
+      };
 
   /// Access tokens the server has stopped accepting.
   final Set<String> rejectedTokens = {};
@@ -66,8 +95,8 @@ class FakeApi {
       party(walletIban, 'My Wallet', _me);
   static final Map<String, Object?> _bank =
       party(bankIban, 'State Bank Of India', _me);
-  late final Map<String, Object?> _other = party(
-      friendIban, 'My Wallet', {..._friend, 'closed': friendClosed});
+  late final Map<String, Object?> _other =
+      party(friendIban, 'My Wallet', {..._friend, 'closed': friendClosed});
 
   static Map<String, Object?> txn(
     int id,
@@ -102,8 +131,7 @@ class FakeApi {
       txn(6, _other, _wallet, 42.5, description: 'Lunch', at: today),
       txn(5, _wallet, _other, 300, at: today),
       txn(4, _wallet, _wallet, 300, description: 'Demo withdrawal'),
-      txn(3, _wallet, _wallet, 2000,
-          description: 'Wallet top-up via Razorpay'),
+      txn(3, _wallet, _wallet, 2000, description: 'Wallet top-up via Razorpay'),
       txn(2, _bank, _bank, 8000, description: 'Initial balance'),
       txn(1, _wallet, _wallet, 1250, description: 'Initial balance'),
     ];
@@ -122,7 +150,8 @@ class FakeApi {
 
     if (path == '/auth/refresh-token') {
       renewals++;
-      return _ok({'token': token('new$renewals'), 'refreshToken': 'r$renewals'});
+      return _ok(
+          {'token': token('new$renewals'), 'refreshToken': 'r$renewals'});
     }
     if (rejectedTokens.any(sent.endsWith)) return http.Response('', 401);
 
@@ -144,23 +173,37 @@ class FakeApi {
           },
         ]);
       case 'GET /transactions/users/1':
+        final page = int.parse(request.url.queryParameters['page'] ?? '0');
         return _ok({
-          'content': empty ? const [] : transactions,
-          'totalPages': empty ? 0 : 1,
+          'content': [
+            if (!empty)
+              // Only the last page reaches back past the recent ones.
+              for (final txn
+                  in page + 1 < pages ? transactions.take(5) : transactions)
+                {...txn, 'id': 100 * page + (txn['id'] as int)}
+          ],
+          'totalPages': empty ? 0 : pages,
         });
       case 'GET /cards':
-        return _ok([
-          if (!empty)
-            for (final (i, brand) in ['Visa', 'Mastercard', 'RuPay'].indexed)
-              {
-                'id': i + 1,
-                'cardHolderName': 'Venkatanarasimharaju Krishnamoorthy',
-                'maskedNumber': '**** **** **** 111$i',
-                'last4': '111$i',
-                'brand': brand,
-                'expiryDate': '12/30',
-              },
-        ]);
+        return _ok(cards);
+      case 'POST /cards':
+        final number =
+            (jsonDecode(request.body) as Map)['cardNumber'] as String;
+        cards.add(card(9, 'Visa', number.substring(number.length - 4)));
+        return _ok({'id': 9}, 201);
+      case 'POST /payments/razorpay/order':
+        return _ok({
+          'orderId': 'order_1',
+          'keyId': 'rzp_test_1',
+          'amountInPaise': 50000,
+          'currency': 'INR',
+        });
+      case 'POST /payments/razorpay/verify':
+        if (confirmationsToDrop > 0) {
+          confirmationsToDrop--;
+          throw http.ClientException('Connection closed');
+        }
+        return _ok({'walletTransactionId': 1});
       case 'GET /users/me':
         return _ok({
           'email': 'venkatanarasimharaju@example.com',
@@ -200,6 +243,8 @@ class FakeApi {
     WalletStore.instance.clear();
   }
 
-  List<http.Request> sentTo(String path) =>
-      [for (final r in requests) if (r.url.path.endsWith(path)) r];
+  List<http.Request> sentTo(String path) => [
+        for (final r in requests)
+          if (r.url.path.endsWith(path)) r
+      ];
 }
