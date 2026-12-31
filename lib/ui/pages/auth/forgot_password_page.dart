@@ -8,6 +8,7 @@ import 'package:flutter_ewallet/services/http_service.dart';
 import 'package:flutter_ewallet/ui/widgets/controls.dart';
 import 'package:flutter_ewallet/ui/widgets/feedback.dart';
 import 'package:flutter_ewallet/ui/widgets/layout.dart';
+import 'package:flutter_ewallet/utils/passwords.dart';
 import 'package:flutter_ewallet/utils/theme.dart';
 
 enum _Step { email, code, password }
@@ -140,7 +141,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
             const PageIntro(
               title: 'Reset your password',
               message:
-                  'Enter the email you signed up with and we’ll send you a code.',
+                  'Enter the email you signed up with and we\'ll send you a code.',
             ),
             AppField(
               label: 'Email',
@@ -160,7 +161,9 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
         _Step.code => [
             PageIntro(
               title: 'Check your email',
-              message: 'Enter the six-digit code we sent to $_address.',
+              message: 'If $_address has a wallet, a six-digit code is on its '
+                  'way. It works for 10 minutes. Can\'t see it? Check your spam '
+                  'folder.',
             ),
             AppField(
               label: 'Code',
@@ -198,8 +201,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
               obscure: true,
               maxLength: 100,
               autofillHints: const [AutofillHints.newPassword],
-              validator: (value) =>
-                  (value ?? '').length < 6 ? 'Use at least 6 characters' : null,
+              validator: newPasswordProblem,
             ),
             const SizedBox(height: Space.lg),
             AppField(
@@ -211,7 +213,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _submit(),
               validator: (value) =>
-                  value == _password.text ? null : 'The passwords don’t match',
+                  value == _password.text ? null : 'The passwords don\'t match',
             ),
           ],
       };

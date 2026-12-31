@@ -7,6 +7,7 @@ import 'package:flutter_ewallet/ui/widgets/controls.dart';
 import 'package:flutter_ewallet/ui/widgets/feedback.dart';
 import 'package:flutter_ewallet/ui/widgets/google/google_sign_in_section.dart';
 import 'package:flutter_ewallet/ui/widgets/layout.dart';
+import 'package:flutter_ewallet/utils/passwords.dart';
 import 'package:flutter_ewallet/utils/theme.dart';
 
 /// Creates a new account, then offers to set the payment PIN.
@@ -56,9 +57,6 @@ class _SignUpPageState extends State<SignUpPage> {
     if (text.isEmpty) return 'Choose a username';
     return text.length < 3 ? 'Use at least 3 characters' : null;
   }
-
-  static String? _checkPassword(String? value) =>
-      (value ?? '').length < 6 ? 'Use at least 6 characters' : null;
 
   Future<void> _create() async {
     if (_busy || !validateForm(_form)) return;
@@ -189,7 +187,7 @@ class _SignUpPageState extends State<SignUpPage> {
           autofillHints: const [AutofillHints.newPassword],
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => _create(),
-          validator: _checkPassword,
+          validator: newPasswordProblem,
         ),
         const GoogleSignInSection(),
         const SizedBox(height: Space.xl),

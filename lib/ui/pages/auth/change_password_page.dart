@@ -4,6 +4,7 @@ import 'package:flutter_ewallet/services/http_service.dart';
 import 'package:flutter_ewallet/ui/widgets/controls.dart';
 import 'package:flutter_ewallet/ui/widgets/feedback.dart';
 import 'package:flutter_ewallet/ui/widgets/layout.dart';
+import 'package:flutter_ewallet/utils/passwords.dart';
 import 'package:flutter_ewallet/utils/theme.dart';
 
 /// Replaces the password of the signed-in user.
@@ -31,10 +32,10 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
   }
 
   String? _checkNext(String? value) {
-    if ((value ?? '').length < 6) return 'Use at least 6 characters';
-    return value == _current.text
-        ? 'Choose one that differs from your current password'
-        : null;
+    if (value == _current.text && value != '') {
+      return 'Choose one that differs from your current password';
+    }
+    return newPasswordProblem(value);
   }
 
   Future<void> _save() async {
@@ -52,7 +53,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
       if (!mounted) return;
       setState(() => _busy = false);
       if (e is ApiException && const {400, 401, 403}.contains(e.statusCode)) {
-        setState(() => _currentError = 'That isn’t your current password.');
+        setState(() => _currentError = 'That isn\'t your current password.');
       } else {
         showMessage(context, friendlyError(e), error: true);
       }
@@ -102,7 +103,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => _save(),
           validator: (value) =>
-              value == _next.text ? null : 'The passwords don’t match',
+              value == _next.text ? null : 'The passwords don\'t match',
         ),
       ],
     );

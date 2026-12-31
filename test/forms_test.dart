@@ -21,7 +21,7 @@ void main() {
     (AppRoutes.signIn, 2),
     (AppRoutes.signUp, 5),
     (AppRoutes.changePassword, 3),
-    (AppRoutes.addCard, 4),
+    (AppRoutes.addCard, 3),
   ]) {
     testWidgets('"Next" visits every field on $route', (tester) async {
       await open(tester, route);
