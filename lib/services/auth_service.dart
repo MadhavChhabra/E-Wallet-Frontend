@@ -24,11 +24,15 @@ class AuthService {
 
   static Future<void> signIn(String username, String password) async {
     try {
-      await _open('/auth/login', {'username': username, 'password': password});
+      await _open('/auth/login', {
+        // Sign-up saves usernames in lower case.
+        'username': username.trim().toLowerCase(),
+        'password': password,
+      });
     } on ApiException catch (e) {
       if (e.statusCode == 401) {
         throw ApiException(
-          'That username and password don’t match. Check both and try again.',
+          'That username and password don\'t match. Check both and try again.',
           statusCode: 401,
         );
       }
@@ -73,7 +77,7 @@ class AuthService {
       await signIn(username, password);
     } on ApiException {
       throw ApiException(
-        'Your wallet is ready, but we couldn’t sign you in. '
+        'Your wallet is ready, but we couldn\'t sign you in. '
         'Go to Sign in and use your new password.',
       );
     }
@@ -90,7 +94,7 @@ class AuthService {
     try {
       final idToken = (await account.authentication).idToken;
       if (idToken == null || idToken.isEmpty) {
-        throw ApiException('Google didn’t confirm your account. Try again.');
+        throw ApiException('Google didn\'t confirm your account. Try again.');
       }
       await _open('/auth/oauth/google', {'idToken': idToken});
     } catch (_) {
@@ -104,17 +108,17 @@ class AuthService {
     final response = await HttpService.postPublic(path, body);
     final data = response['data'];
     if (data is! Map<String, dynamic>) {
-      throw ApiException('Sign-in didn’t complete. Please try again.');
+      throw ApiException('Sign-in didn\'t complete. Please try again.');
     }
     try {
       await Session.instance.start(data);
     } on FormatException {
-      throw ApiException('Sign-in didn’t complete. Please try again.');
+      throw ApiException('Sign-in didn\'t complete. Please try again.');
     }
   }
 
-  static Future<void> requestPasswordCode(String email) => HttpService
-      .postPublic('/auth/password-reset/request', {'email': email});
+  static Future<void> requestPasswordCode(String email) =>
+      HttpService.postPublic('/auth/password-reset/request', {'email': email});
 
   static Future<void> verifyPasswordCode(String email, String code) =>
       HttpService.postPublic(

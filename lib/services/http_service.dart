@@ -118,8 +118,12 @@ class HttpService {
       _renewal ??= _doRenew().whenComplete(() => _renewal = null);
 
   static Future<void> _doRenew() async {
-    final refreshToken = Session.instance.refreshToken;
-    if (refreshToken == null) throw await _expire();
+    final session = Session.instance;
+    final before = session.accessToken;
+    if (!await session.adoptSavedTokens()) throw _signedOut();
+    // Another browser tab got there first.
+    if (session.accessToken != before && !session.accessTokenExpired) return;
+    final refreshToken = session.refreshToken!;
 
     final response = await client.post(
       _uri('/auth/refresh-token'),
@@ -134,7 +138,7 @@ class HttpService {
     final data = body['data'] is Map ? body['data'] as Map : body;
     final access = data['token']?.toString() ?? '';
     if (access.isEmpty) throw await _expire();
-    await Session.instance.updateTokens(
+    await session.updateTokens(
       access: access,
       refresh: data['refreshToken']?.toString(),
     );
@@ -142,11 +146,13 @@ class HttpService {
 
   static Future<ApiException> _expire() async {
     await Session.instance.expire();
-    return ApiException(
-      'You’ve been signed out. Please sign in again.',
-      statusCode: 401,
-    );
+    return _signedOut();
   }
+
+  static ApiException _signedOut() => ApiException(
+        'You\'ve been signed out. Please sign in again.',
+        statusCode: 401,
+      );
 
   /// Applies the timeout and names connection problems.
   static Future<T> _guard<T>(Future<T> Function() run) async {
@@ -161,7 +167,7 @@ class HttpService {
       );
     } catch (_) {
       throw ApiException(
-        'Can’t reach the server. Check your connection and try again.',
+        'Can\'t reach the server. Check your connection and try again.',
         unconfirmed: true,
       );
     }
@@ -191,7 +197,7 @@ class HttpService {
     throw ApiException(
       _firstValidationError(body['errors']) ??
           body['message']?.toString() ??
-          'That didn’t work. Please try again.',
+          'That didn\'t work. Please try again.',
       statusCode: status,
     );
   }

@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_ewallet/app_routes.dart';
@@ -24,6 +25,7 @@ import 'package:flutter_ewallet/ui/pages/shell/app_shell.dart';
 import 'package:flutter_ewallet/ui/pages/splash_page.dart';
 import 'package:flutter_ewallet/ui/pages/welcome_page.dart';
 import 'package:flutter_ewallet/ui/widgets/feedback.dart';
+import 'package:flutter_ewallet/ui/widgets/focus_ring.dart';
 import 'package:flutter_ewallet/ui/widgets/web_phone_shell.dart';
 import 'package:flutter_ewallet/utils/api_config.dart';
 import 'package:flutter_ewallet/utils/iban.dart';
@@ -50,21 +52,36 @@ class EWalletApp extends StatefulWidget {
 
 class _EWalletAppState extends State<EWalletApp> {
   final GlobalKey<NavigatorState> _navigator = GlobalKey<NavigatorState>();
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
+    // Coming back to a browser tab after signing out in another one.
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        if (Session.instance.isSignedIn) Session.instance.stillSignedIn();
+      },
+    );
     Session.instance.onCleared = WalletStore.instance.clear;
     Session.instance.onExpired = _onSessionExpired;
   }
 
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
   void _onSessionExpired() {
+    // Welcome goes underneath, so there is a way back to the demo.
     _navigator.currentState
-        ?.pushNamedAndRemoveUntil(AppRoutes.signIn, (_) => false);
+      ?..pushNamedAndRemoveUntil(AppRoutes.welcome, (_) => false)
+      ..pushNamed(AppRoutes.signIn);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final context = _navigator.currentContext;
       if (context != null && context.mounted) {
-        showMessage(context, 'You’ve been signed out. Please sign in again.',
+        showMessage(context, 'You\'ve been signed out. Please sign in again.',
             error: true);
       }
     });
@@ -81,10 +98,10 @@ class _EWalletAppState extends State<EWalletApp> {
   Route<dynamic> _route(RouteSettings settings) {
     final args = settings.arguments;
     // A bookmarked address must not open a signed-in screen with no session.
-    final name = _signedOutRoutes.contains(settings.name) ||
-            Session.instance.isSignedIn
-        ? settings.name
-        : AppRoutes.splash;
+    final name =
+        _signedOutRoutes.contains(settings.name) || Session.instance.isSignedIn
+            ? settings.name
+            : AppRoutes.splash;
 
     final Widget page = switch (name) {
       AppRoutes.welcome => const WelcomePage(),
@@ -98,8 +115,7 @@ class _EWalletAppState extends State<EWalletApp> {
         ),
       AppRoutes.send => SendPage(code: args is PaymentCode ? args : null),
       AppRoutes.toBank => ToBankPage(bank: args is Account ? args : null),
-      AppRoutes.receive =>
-        ReceivePage(account: args is Account ? args : null),
+      AppRoutes.receive => ReceivePage(account: args is Account ? args : null),
       AppRoutes.scan => const ScanPage(),
       AppRoutes.linkBank => const LinkBankPage(),
       AppRoutes.addCard => const AddCardPage(),
@@ -126,10 +142,13 @@ class _EWalletAppState extends State<EWalletApp> {
       theme: buildAppTheme(Brightness.light),
       darkTheme: buildAppTheme(Brightness.dark),
       themeMode: ThemeMode.system,
+      scrollBehavior: const _DragWithAnything(),
       builder: (context, child) => MediaQuery.withClampedTextScaling(
         minScaleFactor: 0.9,
         maxScaleFactor: 1.35,
-        child: WebPhoneShell(child: child ?? const SizedBox.shrink()),
+        child: WebPhoneShell(
+          child: FocusRing(child: child ?? const SizedBox.shrink()),
+        ),
       ),
       initialRoute: widget.initialRoute,
       // Always start from the splash, which decides where to go next.
@@ -138,4 +157,14 @@ class _EWalletAppState extends State<EWalletApp> {
       onGenerateRoute: _route,
     );
   }
+}
+
+/// Lets a mouse drag lists too. Otherwise a laptop user can't pull to refresh,
+/// or reach the end of a row that runs off the side.
+class _DragWithAnything extends MaterialScrollBehavior {
+  const _DragWithAnything();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices =>
+      {...super.dragDevices, PointerDeviceKind.mouse};
 }

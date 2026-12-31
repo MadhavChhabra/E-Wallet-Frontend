@@ -65,7 +65,6 @@ class Session {
       throw const FormatException('Incomplete sign-in response');
     }
     await clear();
-    _user = user;
     await updateTokens(access: access, refresh: refresh);
     await storage.write(
       key: 'user',
@@ -77,6 +76,46 @@ class Session {
         'email': user.email,
       }),
     );
+    // Last, so nobody counts as signed in before all of it is saved.
+    _user = user;
+  }
+
+  /// Whether the saved session is still this one. Browser tabs share it, so
+  /// signing out in another tab has to end it here too.
+  Future<bool> stillSignedIn() async => await _readSaved() != null;
+
+  /// Takes over tokens another tab has renewed, which ends the ones held here.
+  Future<bool> adoptSavedTokens() async {
+    final saved = await _readSaved();
+    if (saved == null) return false;
+    _access = saved.$1;
+    _refresh = saved.$2;
+    return true;
+  }
+
+  /// The saved tokens, or null after leaving if they are gone or belong to
+  /// someone else. What is saved then isn't ours to delete.
+  Future<(String, String)?> _readSaved() async {
+    final id = _user?.id;
+    if (id == null) return null;
+    try {
+      final access = await storage.read(key: 'token');
+      final refresh = await storage.read(key: 'refreshToken');
+      final raw = await storage.read(key: 'user');
+      final json = raw == null ? null : jsonDecode(raw);
+      if (access != null &&
+          refresh != null &&
+          json is Map<String, dynamic> &&
+          AppUser.fromJson(json)?.id == id) {
+        return (access, refresh);
+      }
+    } catch (_) {
+      // Unreadable is as good as gone.
+    }
+    if (_user?.id != id) return null;
+    _forget();
+    onExpired?.call();
+    return null;
   }
 
   Future<void> updateTokens({required String access, String? refresh}) async {
@@ -98,14 +137,18 @@ class Session {
 
   /// Forgets the user, their tokens and their PIN on this device.
   Future<void> clear() async {
-    _access = null;
-    _refresh = null;
-    _user = null;
-    onCleared?.call();
+    _forget();
     try {
       await storage.deleteAll();
     } catch (_) {
       // Nothing readable was stored.
     }
+  }
+
+  void _forget() {
+    _access = null;
+    _refresh = null;
+    _user = null;
+    onCleared?.call();
   }
 }
