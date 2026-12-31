@@ -39,8 +39,7 @@ class WebPhoneShell extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       const SizedBox(width: 340, child: _Introduction()),
-                      SizedBox(
-                          width: math.min(window.maxWidth * 0.08, 110)),
+                      SizedBox(width: math.min(window.maxWidth * 0.08, 110)),
                       phone,
                     ],
                   )
@@ -97,7 +96,7 @@ class _Introduction extends StatelessWidget {
           ),
           const SizedBox(height: Space.lg),
           Text(
-            'This is a demo: payments run in Razorpay’s test mode and no real '
+            'This is a demo: payments run in Razorpay\'s test mode and no real '
             'money moves. Built with Flutter and Spring Boot.',
             style: t.body.copyWith(color: c.inkMuted),
           ),

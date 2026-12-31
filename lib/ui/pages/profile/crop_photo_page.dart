@@ -52,7 +52,7 @@ class _CropPhotoPageState extends State<CropPhotoPage> {
       setState(() => _readable = true);
       return;
     }
-    showMessage(context, 'We couldn’t read that picture. Try another one.',
+    showMessage(context, 'We couldn\'t read that picture. Try another one.',
         error: true);
     _close(null);
   }

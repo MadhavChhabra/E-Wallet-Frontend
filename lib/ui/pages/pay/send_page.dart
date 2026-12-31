@@ -53,7 +53,7 @@ class _SendPageState extends State<SendPage> {
     if (code == null) {
       setState(() => _error = _number.text.trim().isEmpty
           ? 'Enter an account number'
-          : 'That account number isn’t right. Check for a missing digit.');
+          : 'That account number isn\'t right. Check for a missing digit.');
       return;
     }
     await _continue(code);
@@ -88,10 +88,10 @@ class _SendPageState extends State<SendPage> {
           );
         case RecipientCheck.ownAccount:
           setState(() => _error =
-              'That’s one of your own accounts. Use To bank or Add money.');
+              'That\'s one of your own accounts. Use To bank or Add money.');
         case RecipientCheck.invalid:
           setState(() => _error =
-              'That account number isn’t right. Check for a missing digit.');
+              'That account number isn\'t right. Check for a missing digit.');
         case RecipientCheck.notFound:
           setState(() => _error = 'No E-Wallet account has that number.');
       }
@@ -121,7 +121,7 @@ class _SendPageState extends State<SendPage> {
     final code = PaymentCode.parse(data?.text ?? '');
     if (!mounted) return;
     if (code == null) {
-      showMessage(context, 'There’s no account number to paste', error: true);
+      showMessage(context, 'There\'s no account number to paste', error: true);
       return;
     }
     setState(() {

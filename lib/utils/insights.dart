@@ -11,9 +11,8 @@ class MonthTotal {
   final double moneyOut;
 }
 
-/// Totals for the last [months] months, oldest first, ending with this one.
-/// Moves between the user's own accounts, and what an account opened with, are
-/// neither income nor spending.
+/// Money in and out for the last [months] months, oldest first. Moves between own
+/// accounts are not counted.
 List<MonthTotal> monthlyTotals(
   List<Txn> transactions, {
   required DateTime now,

@@ -38,10 +38,7 @@ abstract final class Motion {
           : duration;
 }
 
-/// The palette, resolved for light or dark. Read it with `context.colors`.
-///
-/// The three disc colours come from the logo. Indigo is the only action colour;
-/// green means money arriving, and nothing else.
+/// Colours for light and dark mode, use with `context.colors`.
 @immutable
 class AppColors extends ThemeExtension<AppColors> {
   const AppColors({
@@ -349,8 +346,8 @@ ThemeData buildAppTheme(Brightness brightness) {
       fillColor: c.surface,
       contentPadding:
           const EdgeInsets.symmetric(horizontal: Space.lg, vertical: 15),
-      hintStyle: type.label
-          .copyWith(color: c.inkMuted, fontWeight: FontWeight.w400),
+      hintStyle:
+          type.label.copyWith(color: c.inkMuted, fontWeight: FontWeight.w400),
       helperStyle: type.caption,
       helperMaxLines: 2,
       errorStyle: type.caption.copyWith(color: c.danger),
@@ -389,8 +386,7 @@ ThemeData buildAppTheme(Brightness brightness) {
       dragHandleColor: c.line,
       constraints: const BoxConstraints(maxWidth: Space.maxContentWidth),
       shape: const RoundedRectangleBorder(
-        borderRadius:
-            BorderRadius.vertical(top: Radius.circular(Corner.sheet)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(Corner.sheet)),
       ),
     ),
     dialogTheme: DialogTheme(

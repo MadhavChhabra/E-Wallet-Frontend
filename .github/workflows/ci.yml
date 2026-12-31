@@ -13,7 +13,6 @@ concurrency:
 jobs:
   analyze-and-build:
     runs-on: ubuntu-latest
-    # Hard cap so a hung Flutter/Gradle build can't run forever (typical: 8-15 min).
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -34,8 +33,7 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      # Fail the build on real errors only; the project still carries some
-      # legacy style lints (info/warning) that are tracked separately.
+      # Only fail on errors, not on style warnings
       - name: Static analysis
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
 

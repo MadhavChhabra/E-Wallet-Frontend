@@ -1,9 +1,9 @@
 import 'package:intl/intl.dart';
 
-final NumberFormat _whole = NumberFormat.currency(
-    locale: 'en_IN', symbol: '₹', decimalDigits: 0);
-final NumberFormat _paise = NumberFormat.currency(
-    locale: 'en_IN', symbol: '₹', decimalDigits: 2);
+final NumberFormat _whole =
+    NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0);
+final NumberFormat _paise =
+    NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 2);
 
 /// "₹1,25,000", or "₹99.50" when there are paise to show.
 String formatMoney(num amount) {

@@ -14,8 +14,10 @@ void main() {
       ];
 
   group('transactions', () {
-    test('are described from the user’s side', () {
-      expect({for (final txn in sample()) txn.id: txn.kind}, {
+    test('are described from the user\'s side', () {
+      expect({
+        for (final txn in sample()) txn.id: txn.kind
+      }, {
         9: TxnKind.sent,
         8: TxnKind.walletToBank,
         7: TxnKind.bankToWallet,
@@ -34,7 +36,7 @@ void main() {
       expect(txn.isIn, isFalse);
     });
 
-    test('hide the server’s own descriptions but keep people’s notes', () {
+    test('hide the server\'s own descriptions but keep people\'s notes', () {
       final byId = {for (final txn in sample()) txn.id: txn};
       expect(byId[3]!.note, isNull);
       expect(byId[5]!.note, isNull);
@@ -107,7 +109,7 @@ void main() {
   });
 
   group('insights', () {
-    test('leave out moves between the user’s own accounts', () {
+    test('leave out moves between the user\'s own accounts', () {
       final now = DateTime.now();
       final month = monthlyTotals(sample(), now: now).last;
       expect(month.moneyOut, closeTo(9999999.99 + 300, 0.001));

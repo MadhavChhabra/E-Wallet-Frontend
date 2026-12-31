@@ -1,8 +1,6 @@
 import 'dart:math';
 
-/// Generates an account number the server's `IbanValidator` accepts (ISO 13616
-/// mod-97). Same shape as the server's own generator: `DE`, two check digits,
-/// sixteen digits.
+/// Makes a valid German style IBAN, same as the one on the server.
 String generateIban() {
   final random = Random.secure();
   final body = List.generate(16, (_) => random.nextInt(10)).join();
@@ -41,8 +39,7 @@ class PaymentCode {
   final String? name;
 
   /// The text to put in a QR code.
-  static String encode({required String iban, required String name}) =>
-      Uri(
+  static String encode({required String iban, required String name}) => Uri(
         scheme: 'ewallet',
         host: 'pay',
         queryParameters: {'iban': iban, 'name': name},
@@ -58,13 +55,11 @@ class PaymentCode {
       final name = uri.queryParameters['name']?.trim() ?? '';
       return PaymentCode(
         iban: iban,
-        name: name.isEmpty
-            ? null
-            : name.substring(0, min(name.length, 40)),
+        name: name.isEmpty ? null : name.substring(0, min(name.length, 40)),
       );
     }
-    for (final match in RegExp(r'[A-Z]{2}\d{2}[A-Z0-9]{11,30}')
-        .allMatches(_clean(raw))) {
+    for (final match
+        in RegExp(r'[A-Z]{2}\d{2}[A-Z0-9]{11,30}').allMatches(_clean(raw))) {
       if (isValidIban(match[0]!)) return PaymentCode(iban: match[0]!);
     }
     return null;

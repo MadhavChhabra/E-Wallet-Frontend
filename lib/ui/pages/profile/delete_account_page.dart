@@ -35,7 +35,7 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
     final ok = await confirmAction(
       context,
       title: 'Delete your account?',
-      message: 'This happens straight away and can’t be undone.',
+      message: 'This happens straight away and can\'t be undone.',
       confirmLabel: 'Delete account',
       danger: true,
     );
@@ -51,7 +51,7 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
       if (!mounted) return;
       setState(() => _busy = false);
       if (hasPassword && e is ApiException && e.statusCode == 400) {
-        setState(() => _error = 'That isn’t your password.');
+        setState(() => _error = 'That isn\'t your password.');
       } else {
         showMessage(context, friendlyError(e), error: true);
       }
@@ -90,9 +90,9 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
                       background: context.colors.dangerSoft,
                       foreground: context.colors.danger,
                     ),
-                    title: 'You’ll lose ${formatMoney(left)}',
+                    title: 'You\'ll lose ${formatMoney(left)}',
                     titleLines: 2,
-                    subtitle: 'What’s left in your wallet and linked accounts',
+                    subtitle: 'What\'s left in your wallet and linked accounts',
                   ),
                 const AppRow(
                   leading: IconTile(Icons.person_off_rounded),

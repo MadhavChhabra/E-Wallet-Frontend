@@ -52,8 +52,7 @@ class TxnAmount extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final color =
-        txn.isIn ? c.positive : (txn.isOut ? c.ink : c.inkMuted);
+    final color = txn.isIn ? c.positive : (txn.isOut ? c.ink : c.inkMuted);
     return Text(
       textFor(txn),
       maxLines: 1,

@@ -105,9 +105,8 @@ class _SendAmountPageState extends State<SendAmountPage> {
       builder: (context, _) {
         final from = _from;
         final name = widget.name;
-        final short = from != null &&
-            from.isWallet &&
-            _amount.value > from.balance;
+        final short =
+            from != null && from.isWallet && _amount.value > from.balance;
 
         return AmountScaffold(
           title: 'Send money',
@@ -150,9 +149,8 @@ class _SendAmountPageState extends State<SendAmountPage> {
                 ),
           actionLabel:
               _amount.isZero ? 'Send' : 'Send ${formatMoney(_amount.value)}',
-          onSubmit: from == null || _amount.isZero || short
-              ? null
-              : () => _pay(from),
+          onSubmit:
+              from == null || _amount.isZero || short ? null : () => _pay(from),
         );
       },
     );
@@ -195,7 +193,7 @@ class _NoteSheetState extends State<_NoteSheet> {
               AppField(
                 label: 'Note',
                 hint: 'Dinner on Friday',
-                helper: 'They’ll see this next to the payment.',
+                helper: 'They\'ll see this next to the payment.',
                 controller: _text,
                 autofocus: true,
                 maxLength: 50,

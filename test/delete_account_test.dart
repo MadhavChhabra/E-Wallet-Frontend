@@ -35,7 +35,7 @@ void main() {
   for (final closed in [false, true]) {
     testWidgets(
         closed
-            ? 'someone who deleted their account isn’t offered for payment'
+            ? 'someone who deleted their account isn\'t offered for payment'
             : 'someone paid before is offered for payment', (tester) async {
       tester.view
         ..physicalSize = const Size(390, 844)
@@ -59,7 +59,7 @@ void main() {
 
   testWidgets('says how much money would be lost', (tester) async {
     await open(tester);
-    expect(find.text('You’ll lose ₹1,12,34,567.88'), findsOneWidget);
+    expect(find.text('You\'ll lose ₹1,12,34,567.88'), findsOneWidget);
   });
 
   testWidgets('asks for the password, and for confirmation', (tester) async {
@@ -82,7 +82,7 @@ void main() {
     await tester.enterText(find.byType(EditableText), 'not-it');
     await tapDelete(tester);
     await tapDelete(tester);
-    expect(find.text('That isn’t your password.'), findsOneWidget);
+    expect(find.text('That isn\'t your password.'), findsOneWidget);
     expect(Session.instance.isSignedIn, isTrue);
   });
 

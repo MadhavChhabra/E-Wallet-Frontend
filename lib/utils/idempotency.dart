@@ -10,9 +10,8 @@ String newIdempotencyKey() {
   ).join();
 }
 
-/// Remembers the key of the last payment tried on a page. Going back after a
-/// failure and approving the same payment again reuses its key, so an answer
-/// that got lost can't turn into paying twice. Changing anything starts afresh.
+/// Keeps the key of the last payment so trying again can't pay twice. Changing
+/// anything makes a new key.
 class PaymentKey {
   String? _details;
   String _key = '';

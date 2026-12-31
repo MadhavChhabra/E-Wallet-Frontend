@@ -66,7 +66,7 @@ class _ScanPageState extends State<ScanPage> {
     } on MobileScannerException catch (problem) {
       if (!mounted) return;
       setState(() => _problem = problem);
-      showMessage(context, 'The camera still isn’t available.', error: true);
+      showMessage(context, 'The camera still isn\'t available.', error: true);
     }
   }
 
@@ -240,10 +240,10 @@ class _ScanPageState extends State<ScanPage> {
               ),
               child: Text(
                 _wrongCode
-                    ? 'That isn’t an E-Wallet code'
+                    ? 'That isn\'t an E-Wallet code'
                     : _started
                         ? 'Point the camera at an E-Wallet code'
-                        : 'Allow the camera if you’re asked',
+                        : 'Allow the camera if you\'re asked',
                 textAlign: TextAlign.center,
                 style: context.type.body.copyWith(
                   color: _wrongCode ? Colors.black : Colors.white,
@@ -313,7 +313,7 @@ class _ScanPageState extends State<ScanPage> {
         web
             ? 'Allow the camera for this site, using the icon beside the web '
                 'address, then try again.'
-            : 'Allow the camera for E-Wallet in your phone’s settings, then '
+            : 'Allow the camera for E-Wallet in your phone\'s settings, then '
                 'try again.',
       ),
     MobileScannerErrorCode.unsupported => (
@@ -321,7 +321,7 @@ class _ScanPageState extends State<ScanPage> {
         'Connect a camera and try again, or enter the account number instead.',
       ),
     _ => (
-        'The camera didn’t start',
+        'The camera didn\'t start',
         'Try again, or enter the account number instead.',
       ),
   };

@@ -25,8 +25,8 @@ Future<T?> showPicker<T>(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(
-                    Space.lg, 0, Space.lg, Space.sm),
+                padding:
+                    const EdgeInsets.fromLTRB(Space.lg, 0, Space.lg, Space.sm),
                 child: Text(title, style: sheet.type.heading),
               ),
               Flexible(

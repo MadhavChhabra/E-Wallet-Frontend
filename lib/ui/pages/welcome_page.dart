@@ -23,8 +23,7 @@ class _WelcomePageState extends State<WelcomePage> {
     try {
       await AuthService.startDemo();
       if (!mounted) return;
-      Navigator.pushNamedAndRemoveUntil(
-          context, AppRoutes.home, (_) => false);
+      Navigator.pushNamedAndRemoveUntil(context, AppRoutes.home, (_) => false);
     } catch (e) {
       if (!mounted) return;
       setState(() => _openingDemo = false);
@@ -54,8 +53,8 @@ class _WelcomePageState extends State<WelcomePage> {
                   top: false,
                   child: Center(
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                          maxWidth: Space.maxContentWidth),
+                      constraints:
+                          const BoxConstraints(maxWidth: Space.maxContentWidth),
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(
                             Space.gutter, Space.xl, Space.gutter, Space.md),
@@ -150,8 +149,7 @@ class WelcomeDiscs extends StatelessWidget {
       child: ClipRect(
         child: TweenAnimationBuilder<double>(
           tween: Tween(begin: 0, end: 1),
-          duration:
-              Motion.of(context, const Duration(milliseconds: 900)),
+          duration: Motion.of(context, const Duration(milliseconds: 900)),
           curve: Curves.easeOutQuint,
           builder: (context, value, _) => CustomPaint(
             painter: _WelcomePainter(
@@ -177,8 +175,7 @@ class _WelcomePainter extends CustomPainter {
     // Sized from the height so the fan stays whole on short, wide windows,
     // with its lower edge always resting inside the frame.
     final radius = (size.height * 0.62).clamp(0.0, size.width * 0.52);
-    final centre =
-        Offset(size.width * 0.5, size.height * 0.97 - radius * 1.12);
+    final centre = Offset(size.width * 0.5, size.height * 0.97 - radius * 1.12);
     // Fans the same way as the logo, with indigo in front on the right.
     final step = Offset(-radius * 0.5, -radius * 0.12);
     for (var i = 0; i < 3; i++) {

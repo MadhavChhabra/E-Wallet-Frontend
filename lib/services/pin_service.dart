@@ -6,10 +6,8 @@ import 'package:flutter_ewallet/services/session.dart';
 
 enum PinCheck { correct, wrong, locked }
 
-/// The six-digit PIN that approves payments on this device.
-///
-/// Only a salted, stretched hash is stored. The PIN is checked on the device,
-/// not by the server, so signing out clears it.
+/// The 6 digit PIN for payments. Only a hash is saved, on this device, and signing
+/// out removes it.
 class PinService {
   PinService._();
 

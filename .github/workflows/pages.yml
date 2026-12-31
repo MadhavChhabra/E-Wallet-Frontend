@@ -6,7 +6,6 @@ on:
     paths-ignore: ['**.md']
   workflow_dispatch:
 
-# Allow this workflow to publish to Pages.
 permissions:
   contents: read
   pages: write
@@ -26,8 +25,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          # Pin SDK: unpinned stable (e.g. 3.44.x) breaks legacy web plugins
-          # (platformViewRegistry, google_fonts FontWeight const map, qr_code_scanner).
+          # Newer versions break some of the web plugins
           flutter-version: '3.24.3'
           cache: true
 

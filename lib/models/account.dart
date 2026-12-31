@@ -1,9 +1,7 @@
 import 'package:flutter_ewallet/models/bank.dart';
 
-/// Money the user holds: their one wallet, or a linked bank account.
-///
-/// The server stores both as the same kind of record. The app treats the first
-/// one opened as the wallet and every later one as a bank account.
+/// The wallet or a linked bank. The server doesn't separate them, so the first
+/// account is the wallet and the rest are banks.
 class Account {
   const Account({
     required this.id,
@@ -24,8 +22,7 @@ class Account {
   /// "Wallet", "HDFC Bank", or whatever the account was called.
   String get title => isWallet ? 'Wallet' : (bank?.name ?? name);
 
-  String get last4 =>
-      iban.length > 4 ? iban.substring(iban.length - 4) : iban;
+  String get last4 => iban.length > 4 ? iban.substring(iban.length - 4) : iban;
 
   String get maskedNumber => '•••• $last4';
 

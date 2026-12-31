@@ -12,10 +12,7 @@ import 'package:flutter_ewallet/ui/widgets/google/web_button_stub.dart'
 import 'package:flutter_ewallet/utils/theme.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
-/// "or" and Google's button, under the sign-in and sign-up forms. A first
-/// visit creates the wallet, so both pages use it the same way.
-///
-/// Shows nothing until a Google client id is configured.
+/// The Google button for sign in and sign up. Hidden if there is no client id.
 class GoogleSignInSection extends StatefulWidget {
   const GoogleSignInSection({super.key});
 

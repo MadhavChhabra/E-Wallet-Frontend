@@ -150,8 +150,7 @@ class Txn {
       person: other?.label,
       personIban: other?.iban,
       personClosed: other?.closed ?? false,
-      usesWallet:
-          (from.mine && from.isWallet) || (to.mine && to.isWallet),
+      usesWallet: (from.mine && from.isWallet) || (to.mine && to.isWallet),
       note: _isSystemNote(lower) ? null : description,
       reference: json['referenceNumber']?.toString(),
     );
@@ -239,6 +238,5 @@ class Payee {
   final String name;
   final String iban;
 
-  String get last4 =>
-      iban.length > 4 ? iban.substring(iban.length - 4) : iban;
+  String get last4 => iban.length > 4 ? iban.substring(iban.length - 4) : iban;
 }

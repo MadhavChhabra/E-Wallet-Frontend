@@ -3,9 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_ewallet/utils/theme.dart';
 
-/// The three overlapping discs from the logo: pink, then sky, then indigo in
-/// front. They are the app's one recurring motif, so the mark, the loader and
-/// the payment confirmation are all drawn from here.
+/// The three circles from the logo.
 class BrandDiscs extends StatelessWidget {
   const BrandDiscs({super.key, this.size = 40});
 
@@ -134,11 +132,8 @@ class _DiscsPainter extends CustomPainter {
 
 enum DiscStage { working, success, failure }
 
-/// The logo at work. While [stage] is working the discs trade places; on
-/// success they slide together into one disc and a tick is drawn; on failure
-/// they settle into a red disc with a cross.
-///
-/// This is the app's one showpiece animation, kept for the moment money moves.
+/// Payment animation. The circles move while [stage] is working, then turn into a tick
+/// or a cross.
 class DiscProgress extends StatefulWidget {
   const DiscProgress({
     super.key,
@@ -213,8 +208,7 @@ class _DiscProgressState extends State<DiscProgress>
   Widget build(BuildContext context) {
     final c = context.colors;
     final failed = widget.stage == DiscStage.failure;
-    final settled =
-        failed ? c.danger : (widget.successColor ?? c.brand);
+    final settled = failed ? c.danger : (widget.successColor ?? c.brand);
 
     return Semantics(
       label: switch (widget.stage) {
@@ -232,9 +226,8 @@ class _DiscProgressState extends State<DiscProgress>
               settle: _settle.value,
               discs: [c.pink, c.sky, c.brand],
               settledColor: settled,
-              markColor: failed || widget.successColor != null
-                  ? c.surface
-                  : c.onBrand,
+              markColor:
+                  failed || widget.successColor != null ? c.surface : c.onBrand,
               cross: failed,
               diameter: widget.size,
             ),

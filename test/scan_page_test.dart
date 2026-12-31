@@ -54,7 +54,7 @@ void main() {
     await tester.tap(find.text('Try again'));
     await settle(tester);
     expect(find.text('Camera access is off'), findsOneWidget);
-    expect(find.text('The camera still isn’t available.'), findsOneWidget);
+    expect(find.text('The camera still isn\'t available.'), findsOneWidget);
     await tester.pump(const Duration(seconds: 6));
 
     allowed = true;
@@ -82,6 +82,6 @@ void main() {
             'NotReadableError: Could not start video source'),
         'The camera is busy');
     expect(title(MobileScannerErrorCode.genericError, 'ZXing is not defined'),
-        'The camera didn’t start');
+        'The camera didn\'t start');
   });
 }

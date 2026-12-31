@@ -31,10 +31,7 @@ dev_dependencies:
     sdk: flutter
 
 dependency_overrides:
-  # The transitively-pinned win32 5.0.3 uses UnmodifiableUint8ListView, which
-  # was removed in Dart 3.4+. It only gets compiled when building from a Windows
-  # host, where it breaks the release APK build. Versions from 5.6 use FFI
-  # syntax this SDK rejects, so 5.5.5 is the one that works with Flutter 3.24.
+  # Older and newer win32 versions break the APK build on Windows
   win32: 5.5.5
 
 flutter:
