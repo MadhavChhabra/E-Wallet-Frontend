@@ -5,12 +5,7 @@ import 'razorpay_checkout_stub.dart'
 
 export 'razorpay_models.dart';
 
-/// Cross-platform Razorpay Checkout.
-///
-/// * Mobile (dart:io) → native `razorpay_flutter` SDK.
-/// * Web (dart:js) → Razorpay Checkout JS (`checkout.js`, loaded in index.html).
-///
-/// The showcase top-up flow therefore works in the browser demo *and* the APK.
+/// Razorpay on Android uses the SDK, on web it uses checkout.js.
 abstract class RazorpayCheckout {
   void open(
     RazorpayOptions options, {

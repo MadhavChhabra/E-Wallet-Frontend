@@ -14,9 +14,7 @@ enum LoadStatus { loading, ready, failed }
 
 enum RecipientCheck { ok, ownAccount, invalid, notFound }
 
-/// Everything the signed-in screens show: accounts, activity, cards and the
-/// profile. Screens listen to this one object, so a payment made anywhere
-/// updates every balance at once.
+/// Accounts, transactions, cards and profile for all the screens.
 class WalletStore extends ChangeNotifier {
   WalletStore._();
 
@@ -58,8 +56,10 @@ class WalletStore extends ChangeNotifier {
     return null;
   }
 
-  List<Account> get banks =>
-      [for (final a in _accounts) if (!a.isWallet) a];
+  List<Account> get banks => [
+        for (final a in _accounts)
+          if (!a.isWallet) a
+      ];
 
   List<Account> get accounts => _accounts;
 
@@ -157,8 +157,8 @@ class WalletStore extends ChangeNotifier {
   /// Loads older activity until it reaches back to [date], for the monthly
   /// totals.
   Future<void> loadTransactionsSince(DateTime date) async {
-    while (hasMoreTransactions &&
-        (_txns.isEmpty || _txns.last.at.isAfter(date))) {
+    while (
+        hasMoreTransactions && (_txns.isEmpty || _txns.last.at.isAfter(date))) {
       final before = _pagesLoaded;
       await loadMoreTransactions();
       if (_pagesLoaded == before) return;
@@ -178,9 +178,8 @@ class WalletStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Moves money and returns the new transaction's id.
-  ///
-  /// Reuse [idempotencyKey] when retrying the same payment.
+  /// Moves money and returns the transaction id. Use the same [idempotencyKey] when
+  /// retrying.
   Future<int?> transfer({
     required Account from,
     required String toIban,
@@ -207,14 +206,14 @@ class WalletStore extends ChangeNotifier {
     } on ApiException catch (e) {
       if (e.message.toLowerCase().contains('insufficient')) {
         throw ApiException(
-          'There isn’t enough money in ${from.title} for this.',
+          'There isn\'t enough money in ${from.title} for this.',
           statusCode: e.statusCode,
         );
       }
       if (e.unconfirmed) {
         throw ApiException(
-          'We couldn’t confirm this payment. Trying again is safe: '
-          'you won’t be charged twice.',
+          'The answer never reached us. Try again here and you won\'t pay '
+          'twice, or check Activity first.',
           statusCode: e.statusCode,
           unconfirmed: true,
         );
@@ -223,10 +222,8 @@ class WalletStore extends ChangeNotifier {
     }
   }
 
-  /// Whether money can be sent to [iban].
-  ///
-  /// The server says 403 for an account that belongs to someone else, which is
-  /// exactly the case we want, and 404 when there is no such account.
+  /// Checks if money can be sent to [iban]. The server gives 403 for someone else's
+  /// account, which is what we want here, and 404 if there is none.
   Future<RecipientCheck> checkRecipient(String iban) async {
     if (!isValidIban(iban)) return RecipientCheck.invalid;
     if (accountByIban(iban) != null) return RecipientCheck.ownAccount;
@@ -250,24 +247,29 @@ class WalletStore extends ChangeNotifier {
     return accountByIban(iban);
   }
 
-  Future<void> addCard({
+  /// Saves a card and returns it as the list shows it.
+  Future<SavedCard?> addCard({
     required String holder,
     required String number,
     required String expiry,
-    required String cvv,
   }) async {
-    await HttpService.post('/cards', {
+    final response = await HttpService.post('/cards', {
       'cardHolderName': holder.trim(),
       'cardNumber': number.replaceAll(RegExp(r'\D'), ''),
       'expiryDate': expiry,
-      'cvv': cvv,
     });
     await _reloadCards();
+    final data = response['data'];
+    final id = data is Map ? int.tryParse('${data['id']}') : null;
+    return _cards.where((card) => card.id == id).firstOrNull;
   }
 
   Future<void> removeCard(SavedCard card) async {
     await HttpService.delete('/cards/${card.id}');
-    _cards = [for (final c in _cards) if (c.id != card.id) c];
+    _cards = [
+      for (final c in _cards)
+        if (c.id != card.id) c
+    ];
     notifyListeners();
   }
 
@@ -288,7 +290,7 @@ class WalletStore extends ChangeNotifier {
     final data = uploaded['data'];
     final filename = data is Map ? data['filename']?.toString() : null;
     if (filename == null) {
-      throw ApiException('The photo didn’t upload. Please try again.');
+      throw ApiException('The photo didn\'t upload. Please try again.');
     }
     await HttpService.put('/users/me/profile-image', {'filename': filename});
     final profile = await _fetchProfile();

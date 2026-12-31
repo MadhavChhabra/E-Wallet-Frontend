@@ -157,7 +157,8 @@ class _CardDeckState extends State<CardDeck> {
       child: Semantics(
         button: canTap,
         selected: card.id == selected?.id,
-        child: GestureDetector(
+        // Not just a tap area: this one can be reached from the keyboard.
+        child: InkWell(
           onTap: canTap ? () => _toggle(card) : null,
           child: SavedCardView(
             brand: card.brand,
@@ -172,6 +173,30 @@ class _CardDeckState extends State<CardDeck> {
   }
 
   Widget _buildActions(SavedCard card) {
+    final problem = card.problem;
+    if (problem != null) {
+      return Padding(
+        padding: const EdgeInsets.only(top: Space.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              '$problem. Remove it and add a test card.',
+              textAlign: TextAlign.center,
+              style: context.type.caption,
+            ),
+            const SizedBox(height: Space.md),
+            AppButton(
+              label: 'Remove',
+              kind: AppButtonKind.secondary,
+              loading: _removing,
+              onPressed: () => _remove(card),
+            ),
+          ],
+        ),
+      );
+    }
+
     final buttons = Theme.of(context).filledButtonTheme.style;
     // Half-width buttons need tighter sides to fit their labels on small phones.
     return Theme(

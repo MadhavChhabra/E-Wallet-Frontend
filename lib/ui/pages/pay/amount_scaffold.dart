@@ -5,9 +5,7 @@ import 'package:flutter_ewallet/ui/widgets/layout.dart';
 import 'package:flutter_ewallet/utils/money.dart';
 import 'package:flutter_ewallet/utils/theme.dart';
 
-/// The one layout for typing an amount: who it is for, the amount, what pays
-/// for it, the keypad, and the button. Everything is on screen at once on any
-/// phone; the keypad gives up height first and nothing scrolls.
+/// Layout for the pages where you type an amount. Everything fits without scrolling.
 class AmountScaffold extends StatelessWidget {
   const AmountScaffold({
     super.key,
@@ -22,6 +20,7 @@ class AmountScaffold extends StatelessWidget {
     this.error,
     this.quickAmounts = const [],
     this.accessory,
+    this.busy = false,
   });
 
   final String title;
@@ -51,8 +50,12 @@ class AmountScaffold extends StatelessWidget {
   /// Small extra control under the amount, such as "Add a note".
   final Widget? accessory;
 
+  /// Shows progress on the button and ignores everything else on the page.
+  final bool busy;
+
   @override
   Widget build(BuildContext context) {
+    final onSubmit = busy ? null : this.onSubmit;
     return Scaffold(
       appBar: AppBar(title: Text(title)),
       // The keypad is ours, so the system keyboard never resizes this page.
@@ -61,44 +64,50 @@ class AmountScaffold extends StatelessWidget {
         top: false,
         child: ContentWidth(
           child: LayoutBuilder(
-            builder: (context, box) => Column(
-              children: [
-                Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: Space.gutter),
-                  child: recipient,
-                ),
-                Expanded(child: _amountBlock(context, box.maxWidth)),
-                if (quickAmounts.isNotEmpty && box.maxHeight >= 480)
+            builder: (context, box) => AbsorbPointer(
+              absorbing: busy,
+              child: Column(
+                children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                        Space.gutter, 0, Space.gutter, Space.md),
-                    child: _quickChips(context),
-                  ),
-                Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: Space.gutter),
-                  child: source,
-                ),
-                const SizedBox(height: Space.xs),
-                SizedBox(
-                  height: Keypad.heightFor(box.maxHeight),
-                  child: Padding(
                     padding:
-                        const EdgeInsets.symmetric(horizontal: Space.xxl),
-                    child: Keypad(
-                      decimal: true,
-                      onKey: (key) => onEdit((amount) => amount.press(key)),
-                      onEnter: onSubmit,
+                        const EdgeInsets.symmetric(horizontal: Space.gutter),
+                    child: recipient,
+                  ),
+                  Expanded(child: _amountBlock(context, box.maxWidth)),
+                  if (quickAmounts.isNotEmpty && box.maxHeight >= 480)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                          Space.gutter, 0, Space.gutter, Space.md),
+                      child: _quickChips(context),
+                    ),
+                  Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: Space.gutter),
+                    child: source,
+                  ),
+                  const SizedBox(height: Space.xs),
+                  SizedBox(
+                    height: Keypad.heightFor(box.maxHeight),
+                    child: Padding(
+                      padding:
+                          const EdgeInsets.symmetric(horizontal: Space.xxl),
+                      child: Keypad(
+                        decimal: true,
+                        onKey: (key) {
+                          if (!busy) onEdit((amount) => amount.press(key));
+                        },
+                        onEnter: onSubmit,
+                      ),
                     ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                      Space.gutter, Space.xs, Space.gutter, Space.lg),
-                  child: AppButton(label: actionLabel, onPressed: onSubmit),
-                ),
-              ],
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                        Space.gutter, Space.xs, Space.gutter, Space.lg),
+                    child: AppButton(
+                        label: actionLabel, loading: busy, onPressed: onSubmit),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -109,9 +118,8 @@ class AmountScaffold extends StatelessWidget {
   Widget _amountBlock(BuildContext context, double width) {
     final c = context.colors;
     final t = context.type;
-    final color = error != null
-        ? c.danger
-        : (amount.text.isEmpty ? c.inkMuted : c.ink);
+    final color =
+        error != null ? c.danger : (amount.text.isEmpty ? c.inkMuted : c.ink);
 
     return FittedBox(
       fit: BoxFit.scaleDown,
@@ -136,14 +144,18 @@ class AmountScaffold extends StatelessWidget {
                   ),
                 ),
               ),
-              Text(
-                error ?? helper ?? ' ',
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: t.caption.copyWith(
-                  fontSize: 13.5,
-                  color: error != null ? c.danger : c.inkMuted,
+              Semantics(
+                key: ValueKey(error),
+                liveRegion: error != null,
+                child: Text(
+                  error ?? helper ?? ' ',
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: t.caption.copyWith(
+                    fontSize: 13.5,
+                    color: error != null ? c.danger : c.inkMuted,
+                  ),
                 ),
               ),
               if (accessory != null) accessory!,
@@ -160,29 +172,9 @@ class AmountScaffold extends StatelessWidget {
         for (final (i, value) in quickAmounts.indexed) ...[
           if (i > 0) const SizedBox(width: Space.sm),
           Expanded(
-            child: Material(
-              color: context.colors.brandSoft,
-              borderRadius: BorderRadius.circular(12),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                canRequestFocus: false,
-                onTap: () => onEdit((amount) => amount.plus(value)),
-                child: Container(
-                  height: 44,
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(horizontal: Space.xs),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      '+${formatMoney(value)}',
-                      style: context.type.labelStrong.copyWith(
-                        fontSize: 14,
-                        color: context.colors.brandText,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+            child: SoftButton(
+              '+${formatMoney(value)}',
+              onTap: () => onEdit((amount) => amount.plus(value)),
             ),
           ),
         ],
@@ -213,6 +205,7 @@ class PartyRow extends StatelessWidget {
         child: AppRow(
           leading: leading,
           title: title,
+          titleLines: 1,
           subtitle: subtitle,
           padding: const EdgeInsets.symmetric(
               horizontal: Space.md, vertical: Space.sm),

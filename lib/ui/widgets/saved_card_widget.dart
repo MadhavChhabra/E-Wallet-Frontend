@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_ewallet/models/saved_card.dart';
 import 'package:flutter_ewallet/utils/theme.dart';
 
 // A card face is a picture of a physical card, so its colours stay the same in
@@ -58,7 +59,7 @@ class SavedCardView extends StatelessWidget {
 
   String get _spoken {
     if (preview) return 'Preview of your card';
-    final name = _name == 'Card' ? 'Card' : '$_name card';
+    final name = _name == 'Card' ? 'Card' : SavedCard.nameOf(_name);
     return '$name ending $last4, expires $expiry';
   }
 

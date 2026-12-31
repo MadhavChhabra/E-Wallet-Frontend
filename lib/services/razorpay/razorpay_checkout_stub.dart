@@ -9,7 +9,7 @@ class _StubCheckout implements RazorpayCheckout {
     required RazorpayError onError,
   }) {
     onError(const RazorpayFailure(
-        'Card and UPI payments aren’t available on this device.'));
+        'Card and UPI payments aren\'t available on this device.'));
   }
 
   @override

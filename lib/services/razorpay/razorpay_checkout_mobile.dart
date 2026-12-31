@@ -22,17 +22,7 @@ class _MobileCheckout implements RazorpayCheckout {
   }) {
     _onSuccess = onSuccess;
     _onError = onError;
-    _razorpay.open({
-      'key': options.keyId,
-      'order_id': options.orderId,
-      'amount': options.amountInPaise,
-      'currency': options.currency,
-      'name': options.name,
-      'description': options.description,
-      'theme': {'color': razorpayThemeColor},
-      if (options.method != null) 'prefill': {'method': options.method},
-      'timeout': 300,
-    });
+    _razorpay.open({...options.toMap(), 'timeout': 300});
   }
 
   void _handleSuccess(PaymentSuccessResponse r) {
@@ -44,13 +34,9 @@ class _MobileCheckout implements RazorpayCheckout {
   }
 
   void _handleError(PaymentFailureResponse r) {
-    final cancelled = r.code == Razorpay.PAYMENT_CANCELLED;
-    _onError?.call(RazorpayFailure(
-      cancelled
-          ? 'Payment cancelled'
-          : 'The payment didn’t go through. No money was added.',
-      cancelled: cancelled,
-    ));
+    _onError?.call(r.code == Razorpay.PAYMENT_CANCELLED
+        ? RazorpayFailure.cancelledByUser
+        : RazorpayFailure.because('${r.error?['reason'] ?? 'unknown'}'));
   }
 
   void _handleExternal(ExternalWalletResponse r) {}

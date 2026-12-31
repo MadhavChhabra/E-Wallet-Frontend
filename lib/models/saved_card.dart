@@ -1,5 +1,8 @@
+import 'package:flutter_ewallet/utils/card_input.dart';
+import 'package:flutter_ewallet/utils/test_cards.dart';
+
 /// A card saved for adding money. The server keeps only the masked number, so
-/// the full number and CVV never come back to the app.
+/// the full number never comes back to the app.
 class SavedCard {
   const SavedCard({
     required this.id,
@@ -17,7 +20,23 @@ class SavedCard {
 
   String get maskedNumber => '••••  ••••  ••••  $last4';
 
-  String get title => '$brand card';
+  /// "Visa card ending 1007".
+  String get label => '${nameOf(brand)} ending $last4';
+
+  static String nameOf(String brand) =>
+      brand == 'Mastercard' ? brand : '$brand card';
+
+  /// The test card this is, whose number Razorpay can be given.
+  TestCard? get testCard => testCards
+      .where((card) => card.last4 == last4 && card.brand == brand)
+      .firstOrNull;
+
+  /// Why this card can't pay, or null if it can.
+  String? get problem {
+    if (testCard == null) return 'Doesn\'t work in test mode';
+    if (expiryError(expiry, DateTime.now()) != null) return 'Expired';
+    return null;
+  }
 
   static SavedCard? fromJson(Map<String, dynamic> json) {
     final id = int.tryParse('${json['id']}');
@@ -39,9 +58,9 @@ class SavedCard {
     return switch (key) {
       'visa' => 'Visa',
       'mastercard' || 'master' => 'Mastercard',
-      'rupay' => 'RuPay',
+      // The server files every number starting with 6 under Discover.
+      'rupay' || 'discover' => 'RuPay',
       'amex' || 'americanexpress' => 'Amex',
-      'discover' => 'Discover',
       'maestro' => 'Maestro',
       _ => 'Bank',
     };
@@ -49,7 +68,7 @@ class SavedCard {
 
   /// Network of a number still being typed.
   static String brandFromNumber(String number) {
-    final n = number.replaceAll(RegExp(r'\D'), '');
+    final n = digitsOnly(number);
     if (n.startsWith('4')) return 'Visa';
     if (RegExp(r'^(5[1-5]|2[2-7])').hasMatch(n)) return 'Mastercard';
     if (RegExp(r'^3[47]').hasMatch(n)) return 'Amex';

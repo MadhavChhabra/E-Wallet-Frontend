@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_ewallet/app_routes.dart';
-import 'package:flutter_ewallet/services/payment_service.dart';
+import 'package:flutter_ewallet/services/http_service.dart';
 import 'package:flutter_ewallet/services/wallet_store.dart';
 import 'package:flutter_ewallet/ui/widgets/brand.dart';
 import 'package:flutter_ewallet/ui/widgets/controls.dart';
@@ -20,6 +20,7 @@ class PaymentJob {
     required this.workingLabel,
     required this.doneLabel,
     required this.run,
+    this.failedLabel,
     this.note,
     this.moneyIn = false,
   });
@@ -31,6 +32,9 @@ class PaymentJob {
   /// "Sending to Priya" and "Sent to Priya".
   final String workingLabel;
   final String doneLabel;
+
+  /// Title when it fails. Defaults to saying it didn't go through.
+  final String? failedLabel;
   final String? note;
 
   /// Money arriving in the wallet is confirmed in green.
@@ -79,6 +83,9 @@ class _StatusRoute extends MaterialPageRoute<void> {
 class _PaymentStatusPageState extends State<PaymentStatusPage> {
   DiscStage _stage = DiscStage.working;
   String? _error;
+
+  /// The money may have moved even though no answer came back.
+  bool _unconfirmed = false;
   String? _reference;
   DateTime _at = DateTime.now();
 
@@ -92,23 +99,19 @@ class _PaymentStatusPageState extends State<PaymentStatusPage> {
     try {
       final id = await widget.job.run();
       if (!mounted) return;
-      final txn =
-          id == null ? null : WalletStore.instance.transactionById(id);
+      final txn = id == null ? null : WalletStore.instance.transactionById(id);
       HapticFeedback.mediumImpact();
       setState(() {
         _stage = DiscStage.success;
         _reference = txn?.reference;
         _at = txn?.at ?? DateTime.now();
       });
-    } on PaymentCancelled {
-      if (!mounted) return;
-      showMessage(context, 'Payment cancelled. No money was added.');
-      Navigator.pop(context);
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _stage = DiscStage.failure;
         _error = friendlyError(e);
+        _unconfirmed = e is ApiException && e.unconfirmed;
       });
     }
   }
@@ -142,20 +145,22 @@ class _PaymentStatusPageState extends State<PaymentStatusPage> {
                 Expanded(
                   child: LayoutBuilder(
                     builder: (context, box) => SingleChildScrollView(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: Space.gutter),
+                      padding:
+                          const EdgeInsets.symmetric(horizontal: Space.gutter),
                       child: ConstrainedBox(
-                        constraints:
-                            BoxConstraints(minHeight: box.maxHeight),
+                        constraints: BoxConstraints(minHeight: box.maxHeight),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             const SizedBox(height: Space.xxl),
-                            DiscProgress(
-                              stage: _stage,
-                              successColor: widget.job.moneyIn
-                                  ? context.colors.positive
-                                  : null,
+                            // The headline below says the same, in words.
+                            ExcludeSemantics(
+                              child: DiscProgress(
+                                stage: _stage,
+                                successColor: widget.job.moneyIn
+                                    ? context.colors.positive
+                                    : null,
+                              ),
                             ),
                             const SizedBox(height: Space.xl),
                             _headline(context),
@@ -171,8 +176,8 @@ class _PaymentStatusPageState extends State<PaymentStatusPage> {
                   child: working
                       ? const SizedBox(height: 84, width: double.infinity)
                       : Padding(
-                          padding: const EdgeInsets.fromLTRB(Space.gutter,
-                              Space.md, Space.gutter, Space.lg),
+                          padding: const EdgeInsets.fromLTRB(
+                              Space.gutter, Space.md, Space.gutter, Space.lg),
                           child: _actions(),
                         ),
                 ),
@@ -191,7 +196,11 @@ class _PaymentStatusPageState extends State<PaymentStatusPage> {
     final (title, message) = switch (_stage) {
       DiscStage.working => (job.workingLabel, 'This takes a few seconds'),
       DiscStage.success => (job.doneLabel, null),
-      DiscStage.failure => ('That didn’t go through', _error),
+      DiscStage.failure => (
+          job.failedLabel ??
+              (_unconfirmed ? 'Not confirmed yet' : 'That didn\'t go through'),
+          _error,
+        ),
     };
     return Semantics(
       liveRegion: true,
@@ -278,8 +287,8 @@ class ReceiptCard extends StatelessWidget {
       children: [
         for (final (label, value) in rows)
           Padding(
-            padding: const EdgeInsets.symmetric(
-                horizontal: Space.lg, vertical: 14),
+            padding:
+                const EdgeInsets.symmetric(horizontal: Space.lg, vertical: 14),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

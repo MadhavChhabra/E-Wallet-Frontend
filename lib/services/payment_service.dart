@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_ewallet/models/account.dart';
+import 'package:flutter_ewallet/models/saved_card.dart';
 import 'package:flutter_ewallet/services/http_service.dart';
 import 'package:flutter_ewallet/services/razorpay/razorpay_checkout.dart';
 import 'package:flutter_ewallet/services/wallet_store.dart';
@@ -10,22 +12,45 @@ class PaymentCancelled implements Exception {
   const PaymentCancelled();
 }
 
-/// Adds money to the wallet through Razorpay.
+/// Adds money to the wallet through Razorpay, in two steps: [pay] takes the
+/// money, then [confirm] has the server check it and credit the wallet.
 class PaymentService {
   PaymentService._();
 
-  /// Opens Razorpay for [amount] and returns the wallet transaction's id once
-  /// the server has verified the payment and credited the wallet.
-  ///
-  /// [method] opens Razorpay on that option, such as "card" or "upi".
-  static Future<int?> addMoney({
+  @visibleForTesting
+  static RazorpayCheckout Function() newCheckout = RazorpayCheckout.new;
+
+  /// Opens Razorpay for [amount]. With a [card] only the CVV is needed.
+  /// Throws [PaymentCancelled] if it gets closed.
+  static Future<RazorpayResult> pay({
     required double amount,
     required Account wallet,
-    String? method,
-  }) async {
-    final order = await _createOrder(amount, wallet);
-    final result = await _checkout(order, method);
-    return _verify(result);
+    SavedCard? card,
+  }) async =>
+      _checkout(await _createOrder(amount, wallet), card);
+
+  /// Credits the wallet for a finished payment and returns the transaction's
+  /// id. Safe to repeat: the server credits each payment once.
+  static Future<int?> confirm(RazorpayResult paid) async {
+    try {
+      final response = await HttpService.post('/payments/razorpay/verify', {
+        'razorpayOrderId': paid.orderId,
+        'razorpayPaymentId': paid.paymentId,
+        'razorpaySignature': paid.signature,
+      });
+      await WalletStore.instance.refreshAfterChange();
+      final data = response['data'];
+      return data is Map
+          ? int.tryParse('${data['walletTransactionId']}')
+          : null;
+    } on ApiException catch (e) {
+      throw ApiException(
+        'Razorpay has your payment, but it hasn\'t reached your wallet yet. '
+        'Try again. You won\'t be charged twice.',
+        statusCode: e.statusCode,
+        unconfirmed: true,
+      );
+    }
   }
 
   static Future<Map<String, dynamic>> _createOrder(
@@ -39,11 +64,11 @@ class PaymentService {
       });
       final data = response['data'];
       if (data is Map<String, dynamic>) return data;
-      throw ApiException('The payment couldn’t be started. Please try again.');
+      throw ApiException('The payment couldn\'t be started. Please try again.');
     } on ApiException catch (e) {
       if (e.statusCode == 503) {
         throw ApiException(
-          'UPI and card payments aren’t switched on for this server. '
+          'UPI and card payments aren\'t switched on for this server. '
           'You can still add money from a linked bank account.',
           statusCode: 503,
         );
@@ -54,10 +79,11 @@ class PaymentService {
 
   static Future<RazorpayResult> _checkout(
     Map<String, dynamic> order,
-    String? method,
+    SavedCard? card,
   ) async {
+    final user = WalletStore.instance.user;
     final done = Completer<RazorpayResult>();
-    final checkout = RazorpayCheckout();
+    final checkout = newCheckout();
     try {
       checkout.open(
         RazorpayOptions(
@@ -65,7 +91,9 @@ class PaymentService {
           orderId: '${order['orderId']}',
           amountInPaise: int.tryParse('${order['amountInPaise']}') ?? 0,
           currency: '${order['currency'] ?? 'INR'}',
-          method: method,
+          payerName: user?.displayName,
+          payerEmail: user?.email,
+          card: card,
         ),
         onSuccess: (result) {
           if (!done.isCompleted) done.complete(result);
@@ -80,29 +108,6 @@ class PaymentService {
       return await done.future;
     } finally {
       checkout.dispose();
-    }
-  }
-
-  static Future<int?> _verify(RazorpayResult result) async {
-    try {
-      final response = await HttpService.post('/payments/razorpay/verify', {
-        'razorpayOrderId': result.orderId,
-        'razorpayPaymentId': result.paymentId,
-        'razorpaySignature': result.signature,
-      });
-      await WalletStore.instance.refreshAfterChange();
-      final data = response['data'];
-      return data is Map
-          ? int.tryParse('${data['walletTransactionId']}')
-          : null;
-    } on ApiException catch (e) {
-      if (!e.unconfirmed) rethrow;
-      // Paid, but the answer got lost. Razorpay also tells the server itself.
-      throw ApiException(
-        'Your payment went through, but we haven’t confirmed it yet. '
-        'Check Activity in a minute before paying again.',
-        unconfirmed: true,
-      );
     }
   }
 }
