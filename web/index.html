@@ -48,29 +48,37 @@
     }
   </style>
 
-  <!-- Reads QR codes for mobile_scanner, which can't open the camera without
-       it. The hash must change with the version. -->
-  <script src="https://unpkg.com/@zxing/library@0.19.1/umd/index.min.js"
-      integrity="sha384-NyKHkzm0aj4yWFC3Hh4cp1VflBgCLfStVlAK6WJOdXAht/pj6RHbMcZgUj48rcAs"
-      crossorigin="anonymous" defer></script>
   <script>
-    // From the second scan on, Flutter moves the camera's video to its new place
-    // just after it starts, and browsers pause a video that moves. Carry on for
-    // as long as the camera is in use.
+    // Flutter moves the camera video on the second scan and the browser pauses it, so
+    // play it again.
     document.addEventListener('pause', function (event) {
       var stream = event.target.srcObject;
       if (stream && stream.active) event.target.play().catch(function () {});
     }, true);
   </script>
-
-  <!-- Razorpay Checkout, used to add money. -->
-  <script src="https://checkout.razorpay.com/v1/checkout.js" async></script>
 </head>
 <body>
   <div id="loading" role="status" aria-label="Loading E-Wallet"><i></i><i></i><i></i></div>
   <script>
     window.addEventListener('flutter-first-frame', function () {
       document.getElementById('loading').remove();
+
+      // Not needed to open the app, so they don't hold it up.
+      function load(src, integrity) {
+        var script = document.createElement('script');
+        script.src = src;
+        if (integrity) {
+          script.integrity = integrity;
+          script.crossOrigin = 'anonymous';
+        }
+        document.head.append(script);
+      }
+      // Reads QR codes for mobile_scanner, which can't open the camera without
+      // it. The hash must change with the version.
+      load('https://unpkg.com/@zxing/library@0.19.1/umd/index.min.js',
+          'sha384-NyKHkzm0aj4yWFC3Hh4cp1VflBgCLfStVlAK6WJOdXAht/pj6RHbMcZgUj48rcAs');
+      // Razorpay Checkout, used to add money.
+      load('https://checkout.razorpay.com/v1/checkout.js');
     });
   </script>
   <script src="flutter_bootstrap.js" async></script>
