@@ -14,7 +14,12 @@ OverlayEntry? _message;
 
 /// The app's only transient message. Drops in from the top, where it can't
 /// cover a button or the keypad, and stays put if the page changes under it.
-void showMessage(BuildContext context, String message, {bool error = false}) {
+void showMessage(
+  BuildContext context,
+  String message, {
+  bool error = false,
+  IconData icon = Icons.check_circle_rounded,
+}) {
   final overlay = Navigator.maybeOf(context, rootNavigator: true)?.overlay;
   if (overlay == null) return;
   if (_message?.mounted ?? false) _message!.remove();
@@ -24,6 +29,7 @@ void showMessage(BuildContext context, String message, {bool error = false}) {
     builder: (_) => _Message(
       message,
       error: error,
+      icon: error ? Icons.error_outline_rounded : icon,
       onDone: () {
         if (entry.mounted) entry.remove();
       },
@@ -34,10 +40,16 @@ void showMessage(BuildContext context, String message, {bool error = false}) {
 }
 
 class _Message extends StatefulWidget {
-  const _Message(this.text, {required this.error, required this.onDone});
+  const _Message(
+    this.text, {
+    required this.error,
+    required this.icon,
+    required this.onDone,
+  });
 
   final String text;
   final bool error;
+  final IconData icon;
   final VoidCallback onDone;
 
   @override
@@ -46,8 +58,7 @@ class _Message extends StatefulWidget {
 
 class _MessageState extends State<_Message>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _controller =
-      AnimationController(vsync: this);
+  late final AnimationController _controller = AnimationController(vsync: this);
   late final Animation<double> _shown =
       CurvedAnimation(parent: _controller, curve: Motion.curve);
   Timer? _timer;
@@ -103,13 +114,7 @@ class _MessageState extends State<_Message>
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
-                          widget.error
-                              ? Icons.error_outline_rounded
-                              : Icons.check_circle_rounded,
-                          size: 20,
-                          color: c.bg,
-                        ),
+                        Icon(widget.icon, size: 20, color: c.bg),
                         const SizedBox(width: Space.md),
                         Flexible(
                           child: Semantics(
@@ -217,8 +222,7 @@ class EmptyState extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style:
-                  context.type.body.copyWith(color: context.colors.inkMuted),
+              style: context.type.body.copyWith(color: context.colors.inkMuted),
             ),
             if (onAction != null) ...[
               const SizedBox(height: Space.lg),
@@ -250,7 +254,7 @@ class ErrorState extends StatelessWidget {
   @override
   Widget build(BuildContext context) => EmptyState(
         icon: Icons.cloud_off_rounded,
-        title: 'Couldn’t load this',
+        title: 'Couldn\'t load this',
         message: message,
         actionLabel: 'Try again',
         onAction: onRetry,
@@ -327,8 +331,7 @@ class SkeletonRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const Padding(
-        padding:
-            EdgeInsets.symmetric(horizontal: Space.lg, vertical: Space.md),
+        padding: EdgeInsets.symmetric(horizontal: Space.lg, vertical: Space.md),
         child: Row(
           children: [
             Skeleton(width: 44, height: 44, radius: 14),

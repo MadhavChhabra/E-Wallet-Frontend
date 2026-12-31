@@ -7,6 +7,7 @@ import 'package:flutter_ewallet/app_routes.dart';
 import 'package:flutter_ewallet/services/auth_service.dart';
 import 'package:flutter_ewallet/services/pin_service.dart';
 import 'package:flutter_ewallet/services/session.dart';
+import 'package:flutter_ewallet/services/wallet_store.dart';
 import 'package:flutter_ewallet/ui/widgets/feedback.dart';
 import 'package:flutter_ewallet/ui/widgets/keypad.dart';
 import 'package:flutter_ewallet/ui/widgets/layout.dart';
@@ -15,6 +16,9 @@ import 'package:flutter_ewallet/utils/theme.dart';
 /// Asks for the PIN before money moves or a bank balance is shown, or has the
 /// user create one if they haven't yet. Returns true once it is confirmed.
 Future<bool> requirePin(BuildContext context, {required String reason}) async {
+  // Without this, signing out in one browser tab would let anyone at another
+  // choose a new PIN and pay.
+  if (!await Session.instance.stillSignedIn()) return false;
   final hasPin = await PinService.instance.hasPin();
   if (!context.mounted) return false;
   return _open(
@@ -27,6 +31,7 @@ Future<bool> requirePin(BuildContext context, {required String reason}) async {
 
 /// Creates the PIN, or replaces it after checking the current one.
 Future<bool> setUpPin(BuildContext context) async {
+  if (!await Session.instance.stillSignedIn()) return false;
   final hasPin = await PinService.instance.hasPin();
   if (!context.mounted) return false;
   if (hasPin) {
@@ -69,8 +74,7 @@ class PinPage extends StatefulWidget {
   State<PinPage> createState() => _PinPageState();
 }
 
-class _PinPageState extends State<PinPage>
-    with SingleTickerProviderStateMixin {
+class _PinPageState extends State<PinPage> with SingleTickerProviderStateMixin {
   late final AnimationController _shake = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 380),
@@ -110,8 +114,7 @@ class _PinPageState extends State<PinPage>
     if (!_locked) {
       _ticker?.cancel();
     } else if (!(_ticker?.isActive ?? false)) {
-      _ticker =
-          Timer.periodic(const Duration(seconds: 1), (_) => _readLock());
+      _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _readLock());
     }
   }
 
@@ -170,7 +173,7 @@ class _PinPageState extends State<PinPage>
     }
     if (chosen != _pin) {
       _chosen = null;
-      _reject('Those didn’t match. Choose your PIN again.');
+      _reject('Those didn\'t match. Choose your PIN again.');
       return;
     }
     await PinService.instance.setPin(_pin);
@@ -191,15 +194,16 @@ class _PinPageState extends State<PinPage>
   }
 
   Future<void> _forgot() async {
-    final demo = Session.instance.user?.isDemo ?? false;
+    final user = WalletStore.instance.user;
+    final way = (user?.hasPassword ?? true) ? 'your password' : 'Google';
     final ok = await confirmAction(
       context,
       title: 'Forgot your PIN?',
-      message: demo
-          ? 'Demo accounts can’t be recovered. Signing out lets you start a '
+      message: (user?.isDemo ?? false)
+          ? 'Demo accounts can\'t be recovered. Signing out lets you start a '
               'fresh demo with a new PIN.'
-          : 'Sign out, then sign back in with your password. You can choose a '
-              'new PIN the next time you pay.',
+          : 'Sign out, then sign back in with $way. You can choose a new PIN '
+              'the next time you pay.',
       confirmLabel: 'Sign out',
     );
     if (!ok || !mounted) return;
@@ -216,10 +220,10 @@ class _PinPageState extends State<PinPage>
 
   String get _message {
     if (widget.mode == PinMode.verify) {
-      return widget.reason ?? 'Confirm it’s you';
+      return widget.reason ?? 'Confirm it\'s you';
     }
-    if (_chosen != null) return 'So we know it’s the one you meant';
-    return 'Six digits you’ll use to approve payments on this device';
+    if (_chosen != null) return 'So we know it\'s the one you meant';
+    return 'Six digits you\'ll use to approve payments on this device';
   }
 
   @override
@@ -250,8 +254,8 @@ class _PinPageState extends State<PinPage>
                     child: SizedBox(
                       width: box.maxWidth,
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: Space.xxl),
+                        padding:
+                            const EdgeInsets.symmetric(horizontal: Space.xxl),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -284,9 +288,11 @@ class _PinPageState extends State<PinPage>
                               ),
                             ),
                             const SizedBox(height: Space.lg),
-                            // Always takes a line, so nothing jumps.
+                            // Keeps its height when empty. The key is needed for
+                            // screen readers to read every message.
                             Semantics(
-                              liveRegion: true,
+                              key: ValueKey(error),
+                              liveRegion: error != null,
                               child: Text(
                                 error ?? ' ',
                                 textAlign: TextAlign.center,
@@ -302,8 +308,7 @@ class _PinPageState extends State<PinPage>
                 SizedBox(
                   height: Keypad.heightFor(box.maxHeight),
                   child: Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: Space.xxl),
+                    padding: const EdgeInsets.symmetric(horizontal: Space.xxl),
                     child: Keypad(onKey: _onKey, enabled: !_locked),
                   ),
                 ),

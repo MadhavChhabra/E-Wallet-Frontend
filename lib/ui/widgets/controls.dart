@@ -171,44 +171,50 @@ class _AppFieldState extends State<AppField> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          widget.label,
-          style: context.type.caption.copyWith(
-            color: context.colors.ink,
-            fontSize: 13.5,
-            fontWeight: FontWeight.w500,
+        // Read out as the box's own name instead.
+        ExcludeSemantics(
+          child: Text(
+            widget.label,
+            style: context.type.caption.copyWith(
+              color: context.colors.ink,
+              fontSize: 13.5,
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ),
         const SizedBox(height: 6),
-        TextFormField(
-          controller: widget.controller,
-          focusNode: widget.focusNode,
-          validator: widget.validator,
-          onChanged: widget.onChanged,
-          onFieldSubmitted: widget.onSubmitted,
-          keyboardType: widget.keyboardType,
-          textInputAction: widget.textInputAction,
-          textCapitalization: widget.textCapitalization,
-          autofillHints: widget.enabled ? widget.autofillHints : null,
-          inputFormatters: [
-            ...?widget.inputFormatters,
-            if (widget.maxLength != null)
-              LengthLimitingTextInputFormatter(widget.maxLength),
-          ],
-          obscureText: _hidden,
-          autocorrect: !widget.obscure,
-          enableSuggestions: !widget.obscure,
-          autofocus: widget.autofocus,
-          enabled: widget.enabled,
-          autovalidateMode: AutovalidateMode.onUserInteraction,
-          style: context.type.label,
-          decoration: InputDecoration(
-            hintText: widget.hint,
-            helperText: widget.helper,
-            errorText: widget.errorText,
-            prefixIcon:
-                widget.prefixIcon == null ? null : Icon(widget.prefixIcon),
-            suffixIcon: _suffix(),
+        Semantics(
+          label: widget.label,
+          child: TextFormField(
+            controller: widget.controller,
+            focusNode: widget.focusNode,
+            validator: widget.validator,
+            onChanged: widget.onChanged,
+            onFieldSubmitted: widget.onSubmitted,
+            keyboardType: widget.keyboardType,
+            textInputAction: widget.textInputAction,
+            textCapitalization: widget.textCapitalization,
+            autofillHints: widget.enabled ? widget.autofillHints : null,
+            inputFormatters: [
+              ...?widget.inputFormatters,
+              if (widget.maxLength != null)
+                LengthLimitingTextInputFormatter(widget.maxLength),
+            ],
+            obscureText: _hidden,
+            autocorrect: !widget.obscure,
+            enableSuggestions: !widget.obscure,
+            autofocus: widget.autofocus,
+            enabled: widget.enabled,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
+            style: context.type.label,
+            decoration: InputDecoration(
+              hintText: widget.hint,
+              helperText: widget.helper,
+              errorText: widget.errorText,
+              prefixIcon:
+                  widget.prefixIcon == null ? null : Icon(widget.prefixIcon),
+              suffixIcon: _suffix(),
+            ),
           ),
         ),
       ],
@@ -268,6 +274,44 @@ class IconTile extends StatelessWidget {
   }
 }
 
+/// Small tinted button for filling something in, such as a round amount. Its
+/// label shrinks to fit, so several can share a row.
+class SoftButton extends StatelessWidget {
+  const SoftButton(this.label, {super.key, required this.onTap});
+
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        child: Material(
+          color: context.colors.brandSoft,
+          borderRadius: BorderRadius.circular(12),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            canRequestFocus: false,
+            onTap: onTap,
+            child: Container(
+              height: 44,
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: Space.xs),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  style: context.type.labelStrong.copyWith(
+                    fontSize: 14,
+                    color: context.colors.brandText,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
 /// A tappable row: leading tile, title, supporting line, trailing widget.
 /// Used for menus, accounts and pickers so every list reads the same way.
 class AppRow extends StatelessWidget {
@@ -280,7 +324,7 @@ class AppRow extends StatelessWidget {
     this.onTap,
     this.selected = false,
     this.danger = false,
-    this.titleLines = 1,
+    this.titleLines = 2,
     this.padding = const EdgeInsets.symmetric(
       horizontal: Space.lg,
       vertical: Space.md,

@@ -2,10 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_ewallet/utils/theme.dart';
 
-/// Number pad that fills whatever height it is given, so the pages using it
-/// never need to scroll. Reports '0' to '9', '.' and 'back'.
-///
-/// Also listens to a physical keyboard, for the web version.
+/// Number pad, also works with a real keyboard on web. Sends '0' to '9', '.' and
+/// 'back'.
 class Keypad extends StatelessWidget {
   const Keypad({
     super.key,
@@ -98,8 +96,16 @@ class _Key extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final color = onTap == null ? c.inkMuted : c.ink;
+    final press = onTap == null
+        ? null
+        : () {
+            HapticFeedback.selectionClick();
+            onTap!();
+          };
     return Semantics(
       button: true,
+      enabled: press != null,
+      onTap: press,
       label: switch (value) {
         'back' => 'Delete',
         '.' => 'Decimal point',
@@ -110,12 +116,7 @@ class _Key extends StatelessWidget {
         color: Colors.transparent,
         child: InkResponse(
           canRequestFocus: false,
-          onTap: onTap == null
-              ? null
-              : () {
-                  HapticFeedback.selectionClick();
-                  onTap!();
-                },
+          onTap: press,
           radius: 40,
           highlightShape: BoxShape.circle,
           highlightColor: c.surfaceAlt,
